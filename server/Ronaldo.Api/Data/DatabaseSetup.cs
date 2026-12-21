@@ -7,8 +7,15 @@ public static class DatabaseSetup
 {
     public static IServiceCollection AddAppDatabase(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("Thiếu cấu hình ConnectionStrings:Default");
+        var rawConnectionString = configuration.GetConnectionString("Default");
+
+        if (string.IsNullOrWhiteSpace(rawConnectionString))
+        {
+            throw new InvalidOperationException("Thiếu cấu hình ConnectionStrings:Default");
+        }
+
+        // Nhận cả dạng "postgresql://..." (Neon) lẫn dạng "Host=...;" (Npgsql)
+        var connectionString = PostgresUrlConverter.ToNpgsqlConnectionString(rawConnectionString);
 
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 

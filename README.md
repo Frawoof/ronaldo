@@ -50,8 +50,8 @@ ronaldo/
 ### 2. Tạo database trên Neon
 
 1. Đăng ký [neon.tech](https://neon.tech) (free, không cần thẻ), tạo project.
-2. Bấm **Connect**, chọn định dạng **.NET**, copy chuỗi kết nối dạng
-   `Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`.
+2. Bấm **Connect**, copy chuỗi kết nối. App nhận cả hai dạng:
+   `postgresql://user:password@host/dbname?sslmode=require` hoặc `Host=...;Database=...;Username=...;Password=...`.
 
 ### 3. Tạo OAuth Client trên Google Cloud Console
 
