@@ -173,7 +173,8 @@ export function DeadlineCard(props: DeadlineCardProps) {
       </div>
 
 
-      <div className="flex shrink-0 gap-1">
+      {/* Điện thoại: ẩn để tên deadline có đủ chỗ; bấm vào thẻ để sửa / xóa trong hộp thoại chi tiết */}
+      <div className="hidden shrink-0 gap-1 sm:flex">
         {isShared ? (
           <IconButton label="Bỏ theo dõi" onClick={() => props.onLeaveShared(deadline)} tone="danger">
             <CloseIcon />

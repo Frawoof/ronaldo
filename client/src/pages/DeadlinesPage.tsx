@@ -405,84 +405,84 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   return (
     <div className="min-h-dvh">
-      <FloatingLogo onClick={() => setCurrentView('today')} />
+      {/* Điện thoại: logo nổi ở góc. Máy tính: logo nằm trong thanh trên cùng */}
+      <FloatingLogo variant="floating" onClick={() => setCurrentView('today')} />
 
       <FloatingNav currentView={currentView} onChangeView={setCurrentView} counts={navCounts} />
 
 
-      {/* Chừa chỗ bên trái cho menu nổi trên máy tính */}
-      <div className="lg:pl-32">
-        <div className="mx-auto max-w-3xl">
-          <AppHeader
-            title={viewLabels[currentView]}
-            user={user}
-            theme={theme}
-            onToggleTheme={onToggleTheme}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-            onSignOut={onSignOut}
-          />
+      {/* Thanh trên cùng trải hết chiều ngang; cột nội dung nằm giữa màn hình, menu dọc bám sát bên trái cột */}
+      <AppHeader
+        title={viewLabels[currentView]}
+        user={user}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onSignOut={onSignOut}
+        logo={<FloatingLogo variant="inline" onClick={() => setCurrentView('today')} />}
+      />
 
-          <main className="px-4 pb-40 pt-2 lg:px-6 lg:pb-16">
-            {!isOnline && <OfflineBanner />}
+      <div className="mx-auto max-w-3xl">
+        <main className="px-4 pb-40 pt-2 lg:px-6 lg:pb-16">
+          {!isOnline && <OfflineBanner />}
 
-            {deadlines.errorMessage && (
-              <ErrorBanner message={deadlines.errorMessage} onDismiss={deadlines.clearError} />
-            )}
+          {deadlines.errorMessage && (
+            <ErrorBanner message={deadlines.errorMessage} onDismiss={deadlines.clearError} />
+          )}
 
-            {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}
+          {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}
 
-            {!isTrashView && !isStatsView && (
-              <QuickAddBar
-                tags={tagStore.tags}
-                now={now}
-                onCreate={async (input) => (await createWithEffect(input)) !== undefined}
-                onOpenFullForm={(draft) => setFormState({ mode: 'create', draft })}
-              />
-            )}
+          {!isTrashView && !isStatsView && (
+            <QuickAddBar
+              tags={tagStore.tags}
+              now={now}
+              onCreate={async (input) => (await createWithEffect(input)) !== undefined}
+              onOpenFullForm={(draft) => setFormState({ mode: 'create', draft })}
+            />
+          )}
 
-            {!isStatsView && (
-              // Điện thoại: ô sắp xếp nằm hàng riêng phía trên, để hàng tag có đủ chỗ
-              <div className="mb-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:gap-3">
-                <div className="min-w-0 flex-1">
-                  <TagFilterBar
-                    tags={tagStore.tags}
-                    selectedTagId={activeTagId}
-                    onSelect={setSelectedTagId}
-                    onDelete={handleDeleteTag}
-                  />
-                </div>
-
-                {!isTrashView && (
-                  <div className="self-end sm:self-auto">
-                    <SortSelect value={sortMode} onChange={changeSortMode} />
-                  </div>
-                )}
+          {!isStatsView && (
+            // Tag và ô sắp xếp chung một hàng; trên điện thoại ô sắp xếp chỉ còn biểu tượng
+            <div className="mb-4 flex items-start gap-2 sm:gap-3">
+              <div className="min-w-0 flex-1">
+                <TagFilterBar
+                  tags={tagStore.tags}
+                  selectedTagId={activeTagId}
+                  onSelect={setSelectedTagId}
+                  onDelete={handleDeleteTag}
+                />
               </div>
-            )}
 
-            {isStatsView ? null : deadlines.isLoading ? (
-              <p className="py-16 text-center text-slate-500">Đang tải...</p>
-            ) : (
-              <DeadlineList
-                key={currentView}
-                deadlines={visibleDeadlines}
-                view={currentView}
-                now={now}
-                findTag={tagStore.findTag}
-                findSharedBy={(deadlineId) => shared.ownerNameById.get(deadlineId) ?? null}
-                findEffect={(deadlineId) => cardEffects.get(deadlineId) ?? null}
-                onOpen={(deadline) => setDetailDeadlineId(deadline.id)}
-                onLeaveShared={handleLeaveShared}
-                onToggleDone={handleToggleDone}
-                onToggleChecklistItem={deadlines.toggleChecklistItem}
-                onEdit={(deadline) => setFormState({ mode: 'edit', deadline })}
-                onMoveToTrash={handleMoveToTrash}
-                onRestore={(deadline) => deadlines.restore(deadline.id)}
-                onDeletePermanently={handleDeletePermanently}
-              />
-            )}
-          </main>
-        </div>
+              {!isTrashView && (
+                <div className="ml-auto">
+                  <SortSelect value={sortMode} onChange={changeSortMode} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {isStatsView ? null : deadlines.isLoading ? (
+            <p className="py-16 text-center text-slate-500">Đang tải...</p>
+          ) : (
+            <DeadlineList
+              key={currentView}
+              deadlines={visibleDeadlines}
+              view={currentView}
+              now={now}
+              findTag={tagStore.findTag}
+              findSharedBy={(deadlineId) => shared.ownerNameById.get(deadlineId) ?? null}
+              findEffect={(deadlineId) => cardEffects.get(deadlineId) ?? null}
+              onOpen={(deadline) => setDetailDeadlineId(deadline.id)}
+              onLeaveShared={handleLeaveShared}
+              onToggleDone={handleToggleDone}
+              onToggleChecklistItem={deadlines.toggleChecklistItem}
+              onEdit={(deadline) => setFormState({ mode: 'edit', deadline })}
+              onMoveToTrash={handleMoveToTrash}
+              onRestore={(deadline) => deadlines.restore(deadline.id)}
+              onDeletePermanently={handleDeletePermanently}
+            />
+          )}
+        </main>
       </div>
 
 

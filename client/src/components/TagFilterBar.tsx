@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Tag } from '../types/tag'
 import { CloseIcon } from './icons'
 
@@ -18,6 +18,8 @@ interface TagFilterBarProps {
  * Nút × xóa tag hiện khi rê chuột vào tag, hoặc khi tag đang được chọn (điện thoại không có rê chuột).
  */
 export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFilterBarProps) {
+  const { scrollRef, hasMoreOnRight } = useHiddenOnRight(tags.length)
+
   if (tags.length === 0) {
     return null
   }
@@ -26,7 +28,11 @@ export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFil
   const idleClass = 'border-slate-300 text-slate-600 dark:border-night-700 dark:text-slate-300'
 
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap">
+    // Còn tag bị khuất bên phải thì làm mờ mép phải, để biết là vuốt ngang được
+    <div
+      ref={scrollRef}
+      className={`flex gap-2 overflow-x-auto pb-1 lg:flex-wrap ${hasMoreOnRight ? 'fade-right' : ''}`}
+    >
       <button
         type="button"
         onClick={() => onSelect(null)}
@@ -81,4 +87,36 @@ export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFil
       })}
     </div>
   )
+}
+
+
+/** Theo dõi hàng tag còn phần bị khuất bên phải hay không (khi cuộn, đổi cỡ, thêm/bớt tag). */
+function useHiddenOnRight(itemCount: number) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [hasMoreOnRight, setHasMoreOnRight] = useState(false)
+
+  useEffect(() => {
+    const element = scrollRef.current
+
+    if (!element) {
+      return
+    }
+
+    const update = () => {
+      setHasMoreOnRight(element.scrollLeft + element.clientWidth < element.scrollWidth - 1)
+    }
+
+    update()
+    element.addEventListener('scroll', update, { passive: true })
+
+    const resizeObserver = new ResizeObserver(update)
+    resizeObserver.observe(element)
+
+    return () => {
+      element.removeEventListener('scroll', update)
+      resizeObserver.disconnect()
+    }
+  }, [itemCount])
+
+  return { scrollRef, hasMoreOnRight }
 }

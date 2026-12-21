@@ -39,7 +39,7 @@ interface FloatingNavProps {
 
 
 /**
- * Menu nổi: cột dọc bên trái trên máy tính, thanh bo tròn dưới đáy trên điện thoại.
+ * Menu nổi: cột dọc bám sát bên trái cột danh sách trên máy tính, thanh bo tròn dưới đáy trên điện thoại.
  * Mỗi mục một màu; ô sáng trượt mượt tới mục đang chọn và đổi sang màu của mục đó.
  */
 export function FloatingNav(props: FloatingNavProps) {
@@ -79,7 +79,7 @@ function VerticalNav({ onChangeView, counts, activeIndex, activeItem }: NavLayou
   return (
     <nav
       aria-label="Chọn danh sách"
-      className={`nav-in-left fixed left-5 top-1/2 z-30 hidden -translate-y-1/2 rounded-3xl p-2 lg:block ${glassPanel}`}
+      className={`nav-in-left fixed left-[max(1rem,calc(50%_-_31rem))] top-24 z-30 hidden rounded-3xl p-2 lg:block ${glassPanel}`}
     >
       <div className="relative flex flex-col">
         {/* Ô sáng trượt theo mục đang chọn */}

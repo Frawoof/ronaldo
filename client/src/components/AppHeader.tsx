@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Theme } from '../hooks/useTheme'
 import type { CurrentUser } from '../types/user'
 import { SettingsIcon } from './icons'
@@ -12,17 +13,23 @@ interface AppHeaderProps {
   onToggleTheme: () => void
   onOpenSettings: () => void
   onSignOut: (everywhere: boolean) => void
+
+  /** Logo hiện ở đầu thanh trên máy tính (điện thoại dùng logo nổi ở góc) */
+  logo: ReactNode
 }
 
 
-export function AppHeader({ title, user, theme, onToggleTheme, onOpenSettings, onSignOut }: AppHeaderProps) {
+export function AppHeader({ title, user, theme, onToggleTheme, onOpenSettings, onSignOut, logo }: AppHeaderProps) {
   return (
     <header
       className="sticky top-0 z-20 bg-slate-50/80 backdrop-blur-xl dark:bg-night-950/80"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      {/* Chừa chỗ bên trái cho logo nổi (FloatingLogo) */}
-      <div className="flex h-16 items-center gap-2 pl-16 pr-3 lg:h-20 lg:pl-0 lg:pr-6">
+      {/* Nền trải hết chiều ngang, nội dung thẳng hàng với cột danh sách.
+          Điện thoại: chừa chỗ bên trái cho logo nổi */}
+      <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 pl-16 pr-3 lg:h-20 lg:gap-3 lg:px-6">
+        <div className="hidden shrink-0 lg:block">{logo}</div>
+
         <h1
           key={title}
           className="card-enter flex-1 truncate bg-gradient-to-r from-gold via-orange-400 to-rose-400 bg-clip-text text-xl font-black text-transparent lg:text-3xl"

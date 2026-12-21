@@ -1,5 +1,5 @@
 import { addDays, setHours, setMinutes } from 'date-fns'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import type { SaveDeadlineInput } from '../types/deadline'
 import type { Tag } from '../types/tag'
 import { formatDueDate } from '../utils/dateUtils'
@@ -23,6 +23,8 @@ interface QuickAddBarProps {
 export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBarProps) {
   const [text, setText] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const [nudgeId, setNudgeId] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const parsed = useMemo(() => parseQuickAdd(text, now, tags), [text, now, tags])
 
@@ -51,6 +53,13 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
 
+    // Chưa gõ gì: đưa con trỏ vào ô nhập và rung nhẹ để gợi ý, thay vì làm mờ nút
+    if (parsed.title.length === 0) {
+      inputRef.current?.focus()
+      setNudgeId((id) => id + 1)
+      return
+    }
+
     if (!canSubmit) return
 
     setIsSaving(true)
@@ -67,6 +76,8 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
     <form onSubmit={handleSubmit} className="mb-4">
       <div className="flex gap-2">
         <input
+          key={nudgeId}
+          ref={inputRef}
           type="text"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -74,13 +85,14 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
           aria-label="Gõ nhanh deadline"
           enterKeyHint="done"
           maxLength={300}
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none transition-colors hover:border-gold/50 focus:border-gold focus:ring-2 focus:ring-gold/30 dark:border-night-700 dark:bg-night-900"
+          autoFocus={nudgeId > 0}
+          className={`${nudgeId > 0 ? 'nudge' : ''} min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none transition-colors hover:border-gold/50 focus:border-gold focus:ring-2 focus:ring-gold/30 dark:border-night-700 dark:bg-night-900`}
         />
 
         <button
           type="submit"
-          disabled={!canSubmit}
-          className="h-12 shrink-0 rounded-xl bg-gold px-4 font-semibold text-night-950 transition-all duration-150 hover:bg-gold-dark hover:shadow-lg hover:shadow-gold/30 active:scale-95 disabled:opacity-40 disabled:hover:shadow-none"
+          disabled={isSaving}
+          className="h-12 shrink-0 rounded-xl bg-gold px-4 font-semibold text-night-950 transition-all duration-150 hover:bg-gold-dark hover:shadow-lg hover:shadow-gold/30 active:scale-95 disabled:cursor-wait disabled:opacity-70"
         >
           Thêm
         </button>
