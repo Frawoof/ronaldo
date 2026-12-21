@@ -13,6 +13,17 @@ const defaultSources = [
 
 const enabledKey = 'ronaldo.videoEnabled'
 const mutedKey = 'ronaldo.videoMuted'
+const volumeKey = 'ronaldo.videoVolume'
+
+/** Chạm vào nút loa trên điện thoại: thanh âm lượng hiện trong mấy giây này */
+const volumeSliderTouchMs = 4000
+
+
+function readSavedVolume(): number {
+  const saved = Number(localStorage.getItem(volumeKey))
+
+  return Number.isFinite(saved) && saved > 0 && saved <= 1 ? saved : 0.8
+}
 
 const isSmallScreen = () => window.innerWidth < 1024
 
@@ -25,6 +36,9 @@ export function FloatingMedia() {
 
   const [isEnabled, setIsEnabled] = useState(() => localStorage.getItem(enabledKey) !== 'false')
   const [isMuted, setIsMuted] = useState(() => localStorage.getItem(mutedKey) !== 'false')
+  const [volume, setVolume] = useState(readSavedVolume)
+  const [isVolumeOpen, setIsVolumeOpen] = useState(false)
+  const volumeTimerRef = useRef<number | undefined>(undefined)
   const [defaultIndex, setDefaultIndex] = useState(0)
 
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -72,15 +86,46 @@ export function FloatingMedia() {
   }, [isMuted, source?.url, source?.type])
 
 
+  // Áp âm lượng đã chọn vào video
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = volume
+    }
+  }, [volume, source?.url])
+
+
   const setEnabled = (value: boolean) => {
     setIsEnabled(value)
     localStorage.setItem(enabledKey, String(value))
   }
 
+  const setMuted = (value: boolean) => {
+    setIsMuted(value)
+    localStorage.setItem(mutedKey, String(value))
+  }
+
+
+  /** Bấm nút loa: bật/tắt tiếng, đồng thời hiện thanh âm lượng một lúc (cho điện thoại, không rê chuột được) */
   const toggleMuted = () => {
-    const next = !isMuted
-    setIsMuted(next)
-    localStorage.setItem(mutedKey, String(next))
+    setMuted(!isMuted)
+
+    setIsVolumeOpen(true)
+    window.clearTimeout(volumeTimerRef.current)
+    volumeTimerRef.current = window.setTimeout(() => setIsVolumeOpen(false), volumeSliderTouchMs)
+  }
+
+
+  /** Kéo thanh âm lượng: về 0 thì tắt tiếng, kéo lên khi đang tắt tiếng thì tự bật */
+  const changeVolume = (percent: number) => {
+    const nextVolume = percent / 100
+
+    if (nextVolume > 0) {
+      setVolume(nextVolume)
+      localStorage.setItem(volumeKey, String(nextVolume))
+    }
+
+    setMuted(nextVolume === 0)
+    window.clearTimeout(volumeTimerRef.current)
   }
 
 
@@ -115,7 +160,10 @@ export function FloatingMedia() {
       title="Kéo để di chuyển"
     >
       <div
-        className={`overflow-hidden rounded-2xl shadow-2xl ring-2 ring-gold/70 transition-transform duration-200 ${
+        // Rê chuột vào video → hiện thanh âm lượng
+        onPointerEnter={(event) => event.pointerType === 'mouse' && setIsVolumeOpen(true)}
+        onPointerLeave={(event) => event.pointerType === 'mouse' && setIsVolumeOpen(false)}
+        className={`relative overflow-hidden rounded-2xl shadow-2xl ring-2 ring-gold/70 transition-transform duration-200 ${
           draggable.isDragging ? 'scale-105' : 'float-bob'
         }`}
       >
@@ -165,6 +213,31 @@ export function FloatingMedia() {
             <CloseIcon width={14} height={14} />
           </MediaButton>
         </div>
+
+
+        {/* Thanh âm lượng ở chân video */}
+        {source.type === 'video' && (
+          <div
+            data-no-drag
+            className={`absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-full bg-black/60 px-2.5 py-1.5 text-white backdrop-blur transition-all duration-200 ${
+              isVolumeOpen ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'
+            }`}
+          >
+            {isMuted ? <VolumeOffIcon width={14} height={14} /> : <VolumeOnIcon width={14} height={14} />}
+
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={isMuted ? 0 : Math.round(volume * 100)}
+              onChange={(event) => changeVolume(Number(event.target.value))}
+              aria-label="Âm lượng video"
+              className="h-1.5 min-w-0 flex-1 rounded-full accent-gold outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            />
+
+            <span className="w-8 text-right text-[11px] tabular-nums">{isMuted ? 0 : Math.round(volume * 100)}%</span>
+          </div>
+        )}
       </div>
     </div>
   )
