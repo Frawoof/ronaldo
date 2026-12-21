@@ -2,10 +2,14 @@ import { useState } from 'react'
 import { CloseIcon, VideoIcon } from './icons'
 
 
-// Đặt file video của bạn ở client/public/media/ronaldo.mp4 (nên dưới 3MB).
-// Dùng MP4 (H.264) vì chạy được trên mọi máy, kể cả iPhone đời cũ.
-// Không có file thì component tự ẩn.
-const videoSource = '/media/ronaldo.mp4'
+// Đặt file của bạn ở client/public/media/ với một trong hai tên:
+//   ronaldo.mp4 — ưu tiên: nhẹ hơn GIF nhiều lần, chạy trên mọi máy
+//   ronaldo.gif — dùng khi không có MP4
+// Thử lần lượt từ trên xuống; không có file nào thì khung tự ẩn.
+const mediaSources = [
+  { type: 'video', url: '/media/ronaldo.mp4' },
+  { type: 'gif', url: '/media/ronaldo.gif' },
+] as const
 
 const storageKey = 'ronaldo.videoEnabled'
 
@@ -31,14 +35,19 @@ function readInitialEnabled(): boolean {
 
 export function RonaldoVideo() {
   const [isEnabled, setIsEnabled] = useState(readInitialEnabled)
-  const [hasFailed, setHasFailed] = useState(false)
+  const [sourceIndex, setSourceIndex] = useState(0)
+
+  const currentSource = mediaSources[sourceIndex]
+
+  // File hiện tại không có hoặc lỗi → thử file tiếp theo
+  const tryNextSource = () => setSourceIndex((current) => current + 1)
 
   const setEnabled = (value: boolean) => {
     setIsEnabled(value)
     localStorage.setItem(storageKey, String(value))
   }
 
-  if (hasFailed) {
+  if (!currentSource) {
     return null
   }
 
@@ -65,17 +74,28 @@ export function RonaldoVideo() {
       className="fixed bottom-20 left-4 z-30 w-24 overflow-hidden rounded-xl shadow-lg ring-2 ring-gold/60 sm:w-32 lg:bottom-8 lg:left-8 lg:w-44"
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {/* playsInline bắt buộc trên iPhone, thiếu là video bật toàn màn hình */}
-      <video
-        src={videoSource}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        onError={() => setHasFailed(true)}
-        className="block aspect-[9/16] w-full object-cover"
-      />
+      {currentSource.type === 'video' ? (
+        // playsInline bắt buộc trên iPhone, thiếu là video bật toàn màn hình
+        <video
+          key={currentSource.url}
+          src={currentSource.url}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onError={tryNextSource}
+          className="block aspect-[9/16] w-full object-cover"
+        />
+      ) : (
+        <img
+          key={currentSource.url}
+          src={currentSource.url}
+          alt=""
+          onError={tryNextSource}
+          className="block aspect-[9/16] w-full object-cover"
+        />
+      )}
 
       <button
         type="button"
