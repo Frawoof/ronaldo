@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDraggable } from '../hooks/useDraggable'
+import { contentColumnBounds } from '../utils/layout'
 import { frameSize, readVideoSize, videoSizeChangedEvent } from '../utils/videoSize'
 import { CloseIcon, VideoIcon } from './icons'
 import { VolumePopover } from './VolumePopover'
@@ -25,6 +26,66 @@ function readSavedVolume(): number {
 }
 
 const isSmallScreen = () => window.innerWidth < 1024
+
+
+/** Khoảng cách tới mép màn hình (giống useDraggable) và tới cột danh sách */
+const edgeGap = 12
+const contentGap = 12
+
+/** Thanh menu dưới đáy trên điện thoại: cách đáy 8px, cao 68px */
+const bottomNavTop = 8 + 68
+
+/** Trên máy tính, khung video không nhỏ hơn chừng này dù chỗ trống hẹp */
+const minDesktopWidth = 140
+
+
+interface Placement {
+  width: number
+  height: number
+  defaultPosition: { xRatio: number; yRatio: number }
+}
+
+
+/**
+ * Cỡ khung và vị trí mặc định sao cho video không đè lên danh sách:
+ * - Máy tính: nằm ở khoảng trống rộng hơn bên cạnh cột danh sách (bên phải thì ngay dưới thanh trên cùng,
+ *   bên trái thì ở góc dưới, phía dưới menu dọc). Khung được thu nhỏ cho vừa khoảng trống đó.
+ * - Điện thoại: góc trái, ngay phía trên thanh menu dưới đáy.
+ */
+function computePlacement(frame: { width: number; height: number }): Placement {
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+
+  const toYRatio = (top: number, height: number) => {
+    const freeHeight = viewportHeight - height - edgeGap * 2
+
+    return freeHeight <= 0 ? 0 : Math.min(Math.max((top - edgeGap) / freeHeight, 0), 1)
+  }
+
+  if (isSmallScreen()) {
+    const top = viewportHeight - bottomNavTop - edgeGap - frame.height
+
+    return { ...frame, defaultPosition: { xRatio: 0, yRatio: toYRatio(top, frame.height) } }
+  }
+
+  const column = contentColumnBounds(viewportWidth)
+  const rightSpace = viewportWidth - column.right - contentGap - edgeGap
+  const leftSpace = column.left - contentGap - edgeGap
+  const isRightSide = rightSpace >= leftSpace
+
+  const maxWidth = Math.max(isRightSide ? rightSpace : leftSpace, minDesktopWidth)
+  const scale = Math.min(1, maxWidth / frame.width)
+  const width = Math.round(frame.width * scale)
+  const height = Math.round(frame.height * scale)
+
+  if (isRightSide) {
+    // Ngay dưới thanh trên cùng (cao 80px)
+    return { width, height, defaultPosition: { xRatio: 1, yRatio: toYRatio(96, height) } }
+  }
+
+  // Góc dưới bên trái, phía dưới menu dọc
+  return { width, height, defaultPosition: { xRatio: 0, yRatio: 1 } }
+}
 
 
 /**
@@ -52,10 +113,7 @@ export function FloatingMedia() {
     return () => window.removeEventListener(videoSizeChangedEvent, updateSize)
   }, [])
 
-  const { width, height } = frameSize(videoSize, aspectRatio, isSmallScreen())
-
-  // Mặc định: máy tính để bên phải (chỗ trống, không đè menu), điện thoại để góc trái trên thanh menu
-  const defaultPosition = isSmallScreen() ? { xRatio: 0, yRatio: 0.68 } : { xRatio: 1, yRatio: 0.3 }
+  const { width, height, defaultPosition } = computePlacement(frameSize(videoSize, aspectRatio, isSmallScreen()))
 
   const draggable = useDraggable('ronaldo.mediaPosition', { width, height }, defaultPosition)
   const toggleDraggable = useDraggable('ronaldo.mediaButtonPosition', { width: 44, height: 44 }, { xRatio: 1, yRatio: 0.7 })

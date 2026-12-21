@@ -406,12 +406,12 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   return (
     <div className="min-h-dvh">
       {/* Điện thoại: logo nổi ở góc. Máy tính: logo nằm trong thanh trên cùng */}
-      <FloatingLogo variant="floating" onClick={() => setCurrentView('today')} />
+      <FloatingLogo variant="floating" onClick={() => setCurrentView('all')} />
 
       <FloatingNav currentView={currentView} onChangeView={setCurrentView} counts={navCounts} />
 
 
-      {/* Thanh trên cùng trải hết chiều ngang; cột nội dung nằm giữa màn hình, menu dọc bám sát bên trái cột */}
+      {/* Thanh trên cùng trải hết chiều ngang; menu dọc ở bên trái; cột nội dung nằm giữa màn hình */}
       <AppHeader
         title={viewLabels[currentView]}
         user={user}
@@ -419,10 +419,12 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
         onToggleTheme={onToggleTheme}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onSignOut={onSignOut}
-        logo={<FloatingLogo variant="inline" onClick={() => setCurrentView('today')} />}
+        logo={<FloatingLogo variant="inline" onClick={() => setCurrentView('all')} />}
       />
 
-      <div className="mx-auto max-w-3xl">
+      {/* Màn hình hẹp không đủ chỗ căn giữa thì cột nội dung nhích sang phải, không đè lên menu dọc.
+          Đổi kích thước cột thì sửa cả utils/layout.ts (video góc màn hình dựa vào đó để tránh cột) */}
+      <div className="mx-auto max-w-3xl lg:ml-[max(10rem,calc(50%_-_24rem))]">
         <main className="px-4 pb-40 pt-2 lg:px-6 lg:pb-16">
           {!isOnline && <OfflineBanner />}
 
