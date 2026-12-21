@@ -141,7 +141,7 @@ Khôi phục: `pg_restore --clean --no-owner -d "<chuỗi kết nối>" ronaldo-
 
 ## Video góc app
 
-Đặt file video vào `client/public/media/ronaldo.webm` (nên dưới 3MB). Thư mục này không được commit lên git.
+Đặt file video vào `client/public/media/ronaldo.mp4` (nên dưới 3MB). Thư mục này bị `.gitignore` bỏ qua; muốn video lên bản deploy thì thêm bằng `git add -f client/public/media/ronaldo.mp4`.
 Không có file thì app tự ẩn khung video.
 
 

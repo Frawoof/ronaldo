@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { CloseIcon, VideoIcon } from './icons'
 
 
-// Đặt file video của bạn ở client/public/media/ronaldo.webm (nên dưới 3MB).
+// Đặt file video của bạn ở client/public/media/ronaldo.mp4 (nên dưới 3MB).
+// Dùng MP4 (H.264) vì chạy được trên mọi máy, kể cả iPhone đời cũ.
 // Không có file thì component tự ẩn.
-const videoSource = '/media/ronaldo.webm'
+const videoSource = '/media/ronaldo.mp4'
 
 const storageKey = 'ronaldo.videoEnabled'
 
