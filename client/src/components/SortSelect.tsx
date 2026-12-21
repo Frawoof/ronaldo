@@ -104,7 +104,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
         }`}
       >
         <span aria-hidden="true" className="text-base leading-none">{sortIcons[selectedOption.value]}</span>
-        {selectedOption.label}
+        <span className="hidden sm:inline">{selectedOption.label}</span>
 
         <svg
           viewBox="0 0 20 20"

@@ -283,6 +283,7 @@ dialog[open]::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   .card-enter,
+  .nudge,
   .float-bob,
   .nav-in-left,
   .nav-in-bottom,
@@ -368,4 +369,24 @@ dialog[open]::backdrop {
 
 :root.dark ::-webkit-scrollbar-thumb:hover {
   background-color: rgba(232, 185, 49, 0.7);
+}
+
+
+/* Mép phải mờ dần: còn nội dung bị khuất, vuốt ngang để xem */
+.fade-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+
+/* Rung nhẹ ô nhập khi bấm "Thêm" mà chưa gõ gì */
+@keyframes nudge {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.nudge {
+  animation: nudge 0.35s ease-in-out;
 }
