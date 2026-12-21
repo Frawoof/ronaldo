@@ -62,6 +62,10 @@ public static class AuthSetup
 
                 options.CorrelationCookie.SecurePolicy = cookieSecurePolicy;
 
+                // Mặc định cookie này là SameSite=None, Chrome sẽ từ chối khi chạy http://localhost
+                // → lỗi "Correlation failed". Google quay về bằng GET thường nên Lax là đủ.
+                options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+
                 // Mặc định Google handler đã xin openid, email, profile — không xin thêm.
                 // Chỉ lấy thêm ảnh đại diện từ dữ liệu profile có sẵn.
                 options.ClaimActions.MapJsonKey("urn:google:picture", "picture");
