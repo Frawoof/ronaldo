@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Ronaldo.Api.Data;
 using Ronaldo.Api.Models;
+using Ronaldo.Api.Services.Push;
 
 namespace Ronaldo.Api.Tests;
 
@@ -20,6 +21,8 @@ namespace Ronaldo.Api.Tests;
 public class RonaldoApiFactory : WebApplicationFactory<Program>
 {
     private readonly string connectionString;
+
+    public FakePushSender PushSender { get; } = new();
 
 
     public RonaldoApiFactory()
@@ -44,6 +47,9 @@ public class RonaldoApiFactory : WebApplicationFactory<Program>
             // Thay đăng nhập Google bằng đăng nhập giả qua header
             services.AddAuthentication(TestAuthHandler.schemeName)
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.schemeName, _ => { });
+
+            // Không gửi thông báo thật trong lúc test
+            services.AddSingleton<IPushNotificationSender>(PushSender);
         });
     }
 

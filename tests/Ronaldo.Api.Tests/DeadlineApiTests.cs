@@ -19,12 +19,12 @@ public class DeadlineApiTests(RonaldoApiFactory factory) : IClassFixture<Ronaldo
         var (strangerClient, _) = await factory.CreateSignedInClientAsync();
 
         var createResponse = await ownerClient.PostAsJsonAsync("/api/deadlines", NewRequest("Bí mật của tôi"));
-        var created = await createResponse.Content.ReadFromJsonAsync<DeadlineResponse>();
+        var created = await createResponse.Content.ReadFromJsonAsync<DeadlineResponse>(ApiJson.Options);
         var deadlineUrl = $"/api/deadlines/{created!.Id}";
 
 
         // Người lạ không thấy trong danh sách
-        var strangerList = await strangerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines");
+        var strangerList = await strangerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines", ApiJson.Options);
         Assert.DoesNotContain(strangerList!, d => d.Id == created.Id);
 
         // Người lạ sửa / đánh dấu xong / xóa đều nhận 404, như thể deadline không tồn tại
@@ -38,7 +38,7 @@ public class DeadlineApiTests(RonaldoApiFactory factory) : IClassFixture<Ronaldo
 
 
         // Dữ liệu của chủ vẫn nguyên vẹn
-        var ownerList = await ownerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines");
+        var ownerList = await ownerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines", ApiJson.Options);
         var stillThere = Assert.Single(ownerList!, d => d.Id == created.Id);
 
         Assert.Equal("Bí mật của tôi", stillThere.Title);
@@ -54,12 +54,12 @@ public class DeadlineApiTests(RonaldoApiFactory factory) : IClassFixture<Ronaldo
         var (strangerClient, _) = await factory.CreateSignedInClientAsync();
 
         var created = await (await ownerClient.PostAsJsonAsync("/api/deadlines", NewRequest()))
-            .Content.ReadFromJsonAsync<DeadlineResponse>();
+            .Content.ReadFromJsonAsync<DeadlineResponse>(ApiJson.Options);
 
         await ownerClient.DeleteAsync($"/api/deadlines/{created!.Id}");
 
 
-        var strangerTrash = await strangerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines?trash=true");
+        var strangerTrash = await strangerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines?trash=true", ApiJson.Options);
         var restoreResponse = await strangerClient.PostAsync($"/api/deadlines/{created.Id}/restore", null);
         var purgeResponse = await strangerClient.DeleteAsync($"/api/deadlines/{created.Id}/permanent");
 
@@ -86,8 +86,8 @@ public class DeadlineApiTests(RonaldoApiFactory factory) : IClassFixture<Ronaldo
         var response = await attackerClient.PostAsJsonAsync("/api/deadlines", body);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var victimList = await victimClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines");
-        var attackerList = await attackerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines");
+        var victimList = await victimClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines", ApiJson.Options);
+        var attackerList = await attackerClient.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines", ApiJson.Options);
 
         Assert.DoesNotContain(victimList!, d => d.Title == body.title);
         Assert.Contains(attackerList!, d => d.Title == body.title);
@@ -142,13 +142,14 @@ public class DeadlineApiTests(RonaldoApiFactory factory) : IClassFixture<Ronaldo
         var (client, _) = await factory.CreateSignedInClientAsync();
 
         var created = await (await client.PostAsJsonAsync("/api/deadlines", NewRequest("Ôn thi")))
-            .Content.ReadFromJsonAsync<DeadlineResponse>();
+            .Content.ReadFromJsonAsync<DeadlineResponse>(ApiJson.Options);
         var url = $"/api/deadlines/{created!.Id}";
 
 
         var completed = await (await client.PostAsync($"{url}/complete", null))
-            .Content.ReadFromJsonAsync<DeadlineResponse>();
-        Assert.NotNull(completed!.CompletedAt);
+            .Content.ReadFromJsonAsync<CompleteDeadlineResponse>(ApiJson.Options);
+        Assert.NotNull(completed!.Deadline.CompletedAt);
+        Assert.Null(completed.NextOccurrence);
 
 
         // Chưa vào thùng rác thì không được xóa hẳn
@@ -158,8 +159,8 @@ public class DeadlineApiTests(RonaldoApiFactory factory) : IClassFixture<Ronaldo
 
         await client.DeleteAsync(url);
 
-        var active = await client.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines");
-        var trash = await client.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines?trash=true");
+        var active = await client.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines", ApiJson.Options);
+        var trash = await client.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines?trash=true", ApiJson.Options);
         Assert.DoesNotContain(active!, d => d.Id == created.Id);
         Assert.Contains(trash!, d => d.Id == created.Id);
 
@@ -172,7 +173,7 @@ public class DeadlineApiTests(RonaldoApiFactory factory) : IClassFixture<Ronaldo
         var purgeResponse = await client.DeleteAsync($"{url}/permanent");
         Assert.Equal(HttpStatusCode.NoContent, purgeResponse.StatusCode);
 
-        var trashAfterPurge = await client.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines?trash=true");
+        var trashAfterPurge = await client.GetFromJsonAsync<List<DeadlineResponse>>("/api/deadlines?trash=true", ApiJson.Options);
         Assert.DoesNotContain(trashAfterPurge!, d => d.Id == created.Id);
     }
 }

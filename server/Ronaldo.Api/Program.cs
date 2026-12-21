@@ -1,9 +1,13 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Ronaldo.Api.Auth;
 using Ronaldo.Api.Data;
 using Ronaldo.Api.Endpoints;
 using Ronaldo.Api.Security;
 using Ronaldo.Api.Services;
+using Ronaldo.Api.Services.Push;
+using Ronaldo.Api.Services.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +19,14 @@ builder.Services.AddAppAuthentication(builder.Configuration, builder.Environment
 builder.Services.AddAppRateLimiting();
 builder.Services.AddProblemDetails();
 builder.Services.AddHostedService<TrashCleanupService>();
+builder.Services.AddAppPushNotifications(builder.Configuration);
+builder.Services.AddAppRealtime();
+
+// Enum gửi/nhận dạng chữ: "high" thay vì số 2, dễ đọc khi debug
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+});
 
 // Render đứng trước app như một proxy: tin header X-Forwarded-* để app biết request là HTTPS
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -57,7 +69,11 @@ app.UseMiddleware<CsrfHeaderMiddleware>();
 app.MapGet("/health", () => Results.Ok("ok")).AllowAnonymous();
 
 app.MapAuthEndpoints();
-app.MapDeadlineEndpoints();
+app.MapDeadlineEndpoints().NotifyChanges("deadlines");
+app.MapTagEndpoints().NotifyChanges("tags");
+app.MapSettingsEndpoints();
+app.MapPushEndpoints();
+app.MapEventEndpoints();
 
 // Gọi sai đường dẫn API thì trả 404, không trả nhầm trang index.html
 app.MapFallback("/api/{**path}", () => Results.NotFound());

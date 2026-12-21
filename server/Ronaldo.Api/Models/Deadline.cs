@@ -20,6 +20,24 @@ public class Deadline
 
     public DateTime DueAt { get; set; }
 
+    public DeadlinePriority Priority { get; set; } = DeadlinePriority.Normal;
+
+    /// <summary>Tag / môn học (không bắt buộc).</summary>
+    public Guid? TagId { get; set; }
+
+    public DeadlineRecurrence Recurrence { get; set; } = DeadlineRecurrence.None;
+
+    /// <summary>
+    /// Nhắc trước bao nhiêu phút. Mặc định: trước 1 ngày và trước 1 giờ.
+    /// </summary>
+    public List<int> ReminderOffsetsMinutes { get; set; } = [1440, 60];
+
+    /// <summary>Người dùng bấm "Nhắc lại sau" trên thông báo → gửi lại vào lúc này.</summary>
+    public DateTime? SnoozedUntil { get; set; }
+
+    /// <summary>Các bước nhỏ, lưu thành một cột JSON.</summary>
+    public List<ChecklistItem> Checklist { get; set; } = [];
+
     /// <summary>Có giá trị nghĩa là đã xong.</summary>
     public DateTime? CompletedAt { get; set; }
 

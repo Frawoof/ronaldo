@@ -12,6 +12,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<Deadline> Deadlines => Set<Deadline>();
 
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+
+    public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
+
     /// <summary>
     /// Khóa mã hóa cookie. Lưu trong DB để Render khởi động lại
     /// thì người dùng không bị đăng xuất hết.
@@ -34,6 +40,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             user.Property(u => u.Email).HasMaxLength(320);
             user.Property(u => u.DisplayName).HasMaxLength(200);
             user.Property(u => u.SecurityStamp).HasMaxLength(64);
+            user.Property(u => u.TimeZoneId).HasMaxLength(64);
         });
 
 
@@ -50,10 +57,71 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // Xóa tag thì deadline vẫn còn, chỉ mất tag
+            deadline.HasOne<Tag>()
+                .WithMany()
+                .HasForeignKey(d => d.TagId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Checklist lưu thành một cột JSON, không cần bảng riêng
+            deadline.OwnsMany(d => d.Checklist, checklist =>
+            {
+                checklist.ToJson();
+            });
+
             // CHỐT BẢO MẬT: mọi truy vấn Deadlines tự lọc theo người đang đăng nhập.
             // Chỉ lọc theo user ở đây; lọc thùng rác thì viết ở từng truy vấn,
             // để không bao giờ phải dùng IgnoreQueryFilters() trong code xử lý request.
             deadline.HasQueryFilter(d => d.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<Tag>(tag =>
+        {
+            tag.Property(t => t.Name).HasMaxLength(50);
+            tag.Property(t => t.Color).HasMaxLength(7);
+
+            tag.HasIndex(t => new { t.UserId, t.Name }).IsUnique();
+
+            tag.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            tag.HasQueryFilter(t => t.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<PushDevice>(device =>
+        {
+            device.Property(d => d.Endpoint).HasMaxLength(2000);
+            device.Property(d => d.P256dh).HasMaxLength(200);
+            device.Property(d => d.Auth).HasMaxLength(100);
+
+            device.HasIndex(d => d.Endpoint).IsUnique();
+
+            device.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            device.HasQueryFilter(d => d.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<ReminderLog>(log =>
+        {
+            log.HasKey(l => new { l.DeadlineId, l.OffsetMinutes });
+
+            log.HasOne(l => l.Deadline)
+                .WithMany()
+                .HasForeignKey(l => l.DeadlineId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Lọc theo chủ của deadline, đồng bộ với bộ lọc của Deadlines
+            log.HasQueryFilter(l => l.Deadline!.UserId == currentUserId);
         });
     }
 }
