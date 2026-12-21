@@ -58,13 +58,13 @@ export function DeadlineCard(props: DeadlineCardProps) {
     <article
       className={`flex items-start gap-3 rounded-xl border border-l-4 border-y-slate-200 border-r-slate-200 bg-white p-4 shadow-sm dark:border-y-night-800 dark:border-r-night-800 dark:bg-night-900 ${styles.border}`}
     >
-      {!isInTrash && (
+      {/* Deadline được chia sẻ: chỉ xem nên không có vòng tròn đánh dấu xong */}
+      {!isInTrash && !isShared && (
         <button
           type="button"
-          disabled={isShared}
           onClick={() => props.onToggleDone(deadline)}
           className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-2 ${isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500 dark:border-night-700'}`}
-          aria-label={isShared ? (isDone ? 'Đã xong' : 'Chưa xong') : isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong'}
+          aria-label={isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong'}
         >
           <CheckIcon width={16} height={16} strokeWidth={3} />
         </button>

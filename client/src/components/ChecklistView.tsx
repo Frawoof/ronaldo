@@ -46,22 +46,35 @@ export function ChecklistView({ items, isReadOnly, onToggleItem }: ChecklistView
         <ul className="mt-2 flex flex-col gap-1">
           {items.map((item) => (
             <li key={item.id}>
-              <button
-                type="button"
-                disabled={isReadOnly}
-                onClick={() => onToggleItem(item.id)}
-                className="flex min-h-9 w-full items-center gap-2 rounded-lg px-1 text-left text-sm hover:bg-slate-100 disabled:hover:bg-transparent dark:hover:bg-night-800"
-              >
-                <span
-                  className={`grid size-5 shrink-0 place-items-center rounded border ${
-                    item.isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 dark:border-night-700'
-                  }`}
-                >
-                  {item.isDone && <CheckIcon width={12} height={12} strokeWidth={3} />}
-                </span>
+              {isReadOnly ? (
+                // Chỉ xem (deadline được chia sẻ, thùng rác): không có ô tích, tránh tưởng bấm được
+                <span className="flex min-h-9 items-center gap-2 px-1 text-sm">
+                  <span
+                    className={`w-5 shrink-0 text-center ${item.isDone ? 'text-emerald-500' : 'text-slate-400'}`}
+                    aria-label={item.isDone ? 'Đã xong' : 'Chưa xong'}
+                  >
+                    {item.isDone ? '✓' : '•'}
+                  </span>
 
-                <span className={item.isDone ? 'text-slate-400 line-through' : ''}>{item.title}</span>
-              </button>
+                  <span className={item.isDone ? 'text-slate-400 line-through' : ''}>{item.title}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onToggleItem(item.id)}
+                  className="flex min-h-9 w-full items-center gap-2 rounded-lg px-1 text-left text-sm hover:bg-slate-100 dark:hover:bg-night-800"
+                >
+                  <span
+                    className={`grid size-5 shrink-0 place-items-center rounded border ${
+                      item.isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 dark:border-night-700'
+                    }`}
+                  >
+                    {item.isDone && <CheckIcon width={12} height={12} strokeWidth={3} />}
+                  </span>
+
+                  <span className={item.isDone ? 'text-slate-400 line-through' : ''}>{item.title}</span>
+                </button>
+              )}
             </li>
           ))}
         </ul>
