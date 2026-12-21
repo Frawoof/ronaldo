@@ -9,7 +9,7 @@ interface FloatingLogoProps {
 
 
 /**
- * Logo lơ lửng nhẹ. Bấm vào để về "Hôm nay".
+ * Logo lơ lửng nhẹ. Bấm vào để về "Tất cả".
  */
 export function FloatingLogo({ variant, onClick }: FloatingLogoProps) {
   const isFloating = variant === 'floating'
@@ -18,8 +18,8 @@ export function FloatingLogo({ variant, onClick }: FloatingLogoProps) {
     <button
       type="button"
       onClick={onClick}
-      aria-label="Ronaldo – về Hôm nay"
-      title="Về Hôm nay"
+      aria-label="Ronaldo – về Tất cả"
+      title="Về Tất cả"
       className={isFloating ? 'fixed left-3 top-3 z-40 lg:hidden' : 'block'}
       style={isFloating ? { marginTop: 'env(safe-area-inset-top)' } : undefined}
     >
