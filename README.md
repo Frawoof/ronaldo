@@ -30,6 +30,8 @@ ronaldo/
 │   ├── utils/                  Xử lý ngày giờ, lọc danh sách
 │   └── types/                  Kiểu dữ liệu
 │
+├── tests/Ronaldo.Api.Tests/    Test tự động: chặn xem dữ liệu người khác, CSRF, luồng thêm/xóa
+├── Ronaldo.slnx                Mở bằng Visual Studio / Rider
 ├── Dockerfile                  Build React + ASP.NET thành 1 image để deploy Render
 └── .github/workflows/backup.yml  Sao lưu database hằng tuần
 ```
@@ -43,7 +45,7 @@ ronaldo/
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Node.js 22](https://nodejs.org)
-- Công cụ migration: `dotnet tool install --global dotnet-ef`
+- Công cụ migration (chỉ cần khi sửa bảng): `dotnet tool install --global dotnet-ef`
 
 ### 2. Tạo database trên Neon
 
@@ -79,17 +81,15 @@ dotnet user-secrets set "Google:ClientId" "xxx.apps.googleusercontent.com"
 dotnet user-secrets set "Google:ClientSecret" "GOCSPX-..."
 ```
 
-### 5. Tạo migration đầu tiên (chỉ làm 1 lần)
+### 5. Chạy
+
+App tự tạo bảng (chạy migration) mỗi lần khởi động. Khi sửa class trong `Models/`, tạo migration mới:
 
 ```bash
-dotnet ef migrations add InitialCreate
+dotnet ef migrations add TenThayDoi --output-dir Data/Migrations
 ```
 
-App tự chạy migration mỗi lần khởi động, không cần `dotnet ef database update`.
-
-### 6. Chạy
-
-Mở 2 terminal:
+Mở 2 terminal để chạy backend và frontend.
 
 ```bash
 cd server/Ronaldo.Api && dotnet run
@@ -100,6 +100,18 @@ cd client && npm install && npm run dev
 ```
 
 Mở **http://localhost:5173**. Vite tự chuyển các request `/api`, `/login`, `/signin-google` sang backend ở cổng 5080.
+
+
+## Chạy test
+
+Test dùng PostgreSQL thật: mỗi lần chạy tạo một database tạm rồi xóa đi.
+
+```bash
+RONALDO_TEST_DB="Host=localhost;Username=postgres;Password=matkhau" dotnet test Ronaldo.slnx
+```
+
+Không đặt `RONALDO_TEST_DB` thì test dùng `Host=localhost;Username=postgres;Password=devpass`.
+Có thể trỏ sang một database Neon riêng cho test nếu máy không cài Postgres.
 
 
 ## Deploy lên Render (free)

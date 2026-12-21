@@ -18,7 +18,8 @@ public static class AuthEndpoints
                 [GoogleDefaults.AuthenticationScheme]))
             .AllowAnonymous();
 
-        app.MapPost("/api/auth/logout", Logout);
+        // Ép kiểu Delegate để ASP.NET ghi kết quả trả về (hàm chỉ nhận HttpContext dễ bị hiểu là RequestDelegate thô)
+        app.MapPost("/api/auth/logout", (Delegate)Logout);
         app.MapPost("/api/auth/logout-everywhere", LogoutEverywhere);
         app.MapGet("/api/auth/me", GetCurrentUser);
     }

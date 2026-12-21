@@ -1,5 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Ronaldo.Api.Auth;
@@ -24,11 +24,9 @@ public static class AuthSetup
 
 
         services
-            .AddAuthentication(options =>
-            {
-                options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = GoogleDefaults.AuthenticationScheme;
-            })
+            // Mặc định dùng cookie: gọi API khi chưa đăng nhập → 401.
+            // Chỉ endpoint /login mới chủ động chuyển sang Google (xem AuthEndpoints).
+            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
                 options.Cookie.Name = "ronaldo.session";
