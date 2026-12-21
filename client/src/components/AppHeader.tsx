@@ -25,9 +25,9 @@ export function AppHeader({ title, user, theme, onToggleTheme, onOpenSettings, o
       className="sticky top-0 z-20 bg-slate-50/80 backdrop-blur-xl dark:bg-night-950/80"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      {/* Nền trải hết chiều ngang, nội dung thẳng hàng với cột danh sách.
+      {/* Máy tính: logo sát mép trái, các nút sát mép phải (thẳng hàng với menu dọc).
           Điện thoại: chừa chỗ bên trái cho logo nổi */}
-      <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 pl-16 pr-3 lg:h-20 lg:gap-3 lg:px-6">
+      <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 pl-16 pr-3 lg:h-20 lg:max-w-none lg:gap-3 lg:px-8">
         <div className="hidden shrink-0 lg:block">{logo}</div>
 
         <h1
