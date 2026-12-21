@@ -1,0 +1,40 @@
+# Mỗi Chủ nhật 2h sáng (giờ VN) sao lưu database Neon.
+# File backup lưu thành artifact của GitHub Actions trong 90 ngày.
+#
+# Cần tạo secret NEON_DATABASE_URL trong Settings → Secrets and variables → Actions,
+# giá trị dạng: postgresql://user:password@host/dbname?sslmode=require
+
+name: Backup database
+
+on:
+  schedule:
+    - cron: '0 19 * * 6'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Cài pg_dump bản 17 (khớp phiên bản Postgres của Neon)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Sao lưu
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          fileName="ronaldo-$(date +%Y-%m-%d).dump"
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner --file="$fileName"
+          echo "BACKUP_FILE=$fileName" >> "$GITHUB_ENV"
+
+      - name: Lưu file backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 90

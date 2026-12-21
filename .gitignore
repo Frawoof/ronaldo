@@ -1,0 +1,26 @@
+# .NET
+bin/
+obj/
+*.user
+
+# Node / Vite
+node_modules/
+dist/
+
+# React build (sinh ra khi build, không commit)
+server/Ronaldo.Api/wwwroot/
+
+# Bí mật: không bao giờ commit
+.env
+.env.*
+appsettings.*.local.json
+
+# Video cá nhân: chỉ để trên máy và khi deploy
+client/public/media/*
+!client/public/media/.gitkeep
+
+# Máy / editor
+.DS_Store
+.vs/
+.idea/
+.vscode/

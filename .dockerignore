@@ -1,0 +1,7 @@
+**/node_modules
+**/bin
+**/obj
+server/Ronaldo.Api/wwwroot
+.git
+.github
+*.md
