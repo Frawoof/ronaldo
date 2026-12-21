@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getCurrentUser, logout, logoutEverywhere } from '../api/authApi'
 import { UnauthorizedError } from '../api/httpClient'
 import type { CurrentUser } from '../types/user'
+import { clearAllCaches } from '../utils/offlineCache'
 
 
 type AuthState =
@@ -40,8 +41,8 @@ export function useCurrentUser() {
   const signOut = useCallback(async (everywhere = false) => {
     await (everywhere ? logoutEverywhere() : logout())
 
-    // Hiện service worker chỉ cache giao diện, không cache dữ liệu deadline.
-    // Khi làm offline (v2) phải xóa IndexedDB ở đây.
+    // Xóa bản sao dữ liệu trên máy, để người sau dùng chung máy không thấy gì
+    clearAllCaches()
 
     setAuthState({ status: 'signedOut' })
   }, [])

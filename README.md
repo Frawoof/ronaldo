@@ -16,15 +16,20 @@ ronaldo/
 │   ├── Program.cs              Đăng ký service + thứ tự middleware
 │   ├── Auth/                   Đăng nhập Google, cookie, đăng xuất mọi thiết bị
 │   ├── Data/                   DbContext (lọc dữ liệu theo user), kết nối DB
-│   ├── Models/                 Bảng AppUser, Deadline
+│   ├── Models/                 Bảng AppUser, Deadline, Tag, PushDevice, ReminderLog
 │   ├── Contracts/              Dữ liệu vào/ra của API + kiểm tra hợp lệ
-│   ├── Endpoints/              Các API: /api/auth/*, /api/deadlines/*
+│   ├── Endpoints/              Các API: auth, deadlines, tags, settings, push, events
 │   ├── Security/               Chống CSRF, header bảo mật, giới hạn tần suất
-│   └── Services/               Việc chạy ngầm (dọn thùng rác sau 30 ngày)
+│   └── Services/
+│       ├── Push/               Thông báo đẩy: lịch nhắc, nhắc lại sau, tóm tắt buổi sáng
+│       ├── Realtime/           Báo thiết bị khác tải lại khi dữ liệu đổi (Server-Sent Events)
+│       ├── RecurrenceCalculator.cs  Tính kỳ sau của deadline lặp lại
+│       └── TrashCleanupService.cs   Dọn thùng rác sau 30 ngày
 │
 ├── client/src/
+│   ├── sw.ts                   Service worker: cache giao diện, nhận thông báo đẩy
 │   ├── api/                    Hàm gọi API
-│   ├── hooks/                  State: user đang đăng nhập, danh sách deadline, theme
+│   ├── hooks/                  State: user, deadline, tag, cài đặt, thông báo, đồng bộ
 │   ├── components/             Thẻ deadline, form, thanh tab, video...
 │   ├── pages/                  Trang đăng nhập, trang danh sách
 │   ├── utils/                  Xử lý ngày giờ, lọc danh sách
@@ -36,7 +41,9 @@ ronaldo/
 └── .github/workflows/backup.yml  Sao lưu database hằng tuần
 ```
 
-**Quy tắc bảo mật quan trọng nhất** nằm ở `Data/AppDbContext.cs`: mọi truy vấn bảng `Deadlines` tự lọc theo người đang đăng nhập. Đừng gọi `IgnoreQueryFilters()` trong code xử lý request.
+**Quy tắc bảo mật quan trọng nhất** nằm ở `Data/AppDbContext.cs`: mọi truy vấn các bảng `Deadlines`, `Tags`, `PushDevices` tự lọc theo người đang đăng nhập.
+Chỉ các service chạy ngầm trong `Services/` (không có người đăng nhập) được gọi `IgnoreQueryFilters()` và phải tự lọc theo `UserId`.
+Đừng bao giờ gọi `IgnoreQueryFilters()` trong code xử lý request.
 
 
 ## Chạy trên máy
@@ -125,11 +132,43 @@ Có thể trỏ sang một database Neon riêng cho test nếu máy không cài 
    | `ConnectionStrings__Default` | chuỗi kết nối Neon |
    | `Google__ClientId` | Client ID |
    | `Google__ClientSecret` | Client Secret |
+   | `WebPush__PublicKey` | khóa VAPID công khai (xem mục Thông báo đẩy) |
+   | `WebPush__PrivateKey` | khóa VAPID bí mật |
+   | `WebPush__Subject` | `mailto:email-cua-ban@gmail.com` |
 
 4. Deploy xong, thêm `https://<tên-app>.onrender.com/signin-google` vào Authorized redirect URIs bên Google (bước 3 ở trên).
 5. **Giữ app không ngủ:** đăng ký [cron-job.org](https://cron-job.org) (free), tạo job gọi `https://<tên-app>.onrender.com/health` mỗi 10 phút.
    Render free ngủ sau 15 phút không có request; một app chạy 24/7 tốn khoảng 744 giờ/tháng, vừa trong 750 giờ free.
    Giới hạn này Render có thể đổi, kiểm tra lại trang giá trước khi dựa vào.
+
+## Thông báo đẩy
+
+Cần một cặp khóa VAPID (miễn phí, tạo 1 lần, dùng mãi):
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Lệnh in ra `Public Key` và `Private Key`. Lưu vào Render (bảng ở trên) và vào máy mình:
+
+```bash
+dotnet user-secrets set "WebPush:PublicKey" "<Public Key>"
+```
+
+```bash
+dotnet user-secrets set "WebPush:PrivateKey" "<Private Key>"
+```
+
+Private Key là bí mật: không commit, không gửi cho ai. Đổi cặp khóa thì mọi thiết bị phải bật lại thông báo.
+Thiếu khóa thì app vẫn chạy, chỉ tắt tính năng thông báo.
+
+Bật trên từng thiết bị: Cài đặt (biểu tượng bánh răng) → **Bật thông báo** → **Gửi thử**.
+- **iPhone/iPad:** chỉ nhận được khi app đã "Thêm vào MH chính" và mở từ đó (iOS 16.4 trở lên).
+- **Android, máy tính:** bật được ngay trong Chrome/Edge.
+
+Server kiểm tra mỗi phút: nhắc theo các mốc đã chọn của từng deadline, nhắc lại khi bấm "Nhắc lại sau 1 giờ"
+trên thông báo, và gửi tóm tắt buổi sáng theo giờ đã chọn (múi giờ lấy theo máy đang dùng).
+
 
 ## Backup
 
@@ -143,7 +182,6 @@ Khôi phục: `pg_restore --clean --no-owner -d "<chuỗi kết nối>" ronaldo-
 
 Đặt file vào `client/public/media/` với tên `ronaldo.mp4` (ưu tiên, nhẹ) hoặc `ronaldo.gif`. Nên dưới 3MB. App thử MP4 trước, không có thì dùng GIF, không có cả hai thì ẩn khung.
 Thư mục này bị `.gitignore` bỏ qua; muốn file lên bản deploy thì thêm bằng `git add -f client/public/media/<tên file>`.
-Không có file thì app tự ẩn khung video.
 
 
 ## Đã làm (MVP) và còn lại
@@ -153,5 +191,6 @@ Không có file thì app tự ẩn khung video.
 - [x] Danh sách Hôm nay / Tuần này / Tất cả, đếm ngược, tô màu theo mức gấp
 - [x] Giao diện tối/sáng, responsive điện thoại + máy tính, phím tắt N để thêm
 - [x] Cài được như app (PWA), video góc app
-- [ ] v2: SignalR realtime, tag, ưu tiên, checklist con, deadline lặp lại, thông báo đẩy, offline
+- [x] v2: tag/môn học, ưu tiên, checklist, lặp lại tuần/tháng, thông báo đẩy (nhắc theo mốc, nhắc lại sau, tóm tắt buổi sáng),
+      đồng bộ tức thì giữa các thiết bị, xem được khi offline
 - [ ] v3: nhập nhanh một dòng, nhận nội dung từ app khác, chia sẻ, thống kê

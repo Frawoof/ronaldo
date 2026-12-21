@@ -25,7 +25,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'script',
 
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // Tự viết service worker (src/sw.ts) để xử lý thông báo đẩy
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'badge-96.png'],
 
       manifest: {
         name: 'Ronaldo – Deadline',
@@ -43,10 +48,7 @@ export default defineConfig({
         ],
       },
 
-      workbox: {
-        // Không bao giờ để service worker trả index.html thay cho các đường dẫn của backend
-        navigateFallbackDenylist: [/^\/api/, /^\/login/, /^\/signin-google/, /^\/health/],
-
+      injectManifest: {
         // Video góc app có thể nặng: không tải sẵn khi cài app
         globIgnores: ['**/media/**'],
       },

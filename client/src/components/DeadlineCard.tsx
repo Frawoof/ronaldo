@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import type { Deadline, Urgency } from '../types/deadline'
+import type { Tag } from '../types/tag'
 import { formatCountdown, formatDueDate, getUrgency } from '../utils/dateUtils'
-import { CheckIcon, LinkIcon, PencilIcon, RestoreIcon, TrashIcon } from './icons'
+import { recurrenceOptions } from '../utils/deadlineOptions'
+import { ChecklistView } from './ChecklistView'
+import { CheckIcon, FlagIcon, LinkIcon, PencilIcon, RepeatIcon, RestoreIcon, TrashIcon } from './icons'
+import { TagBadge } from './TagBadge'
 
 
 // Màu viền trái và màu chữ đếm ngược theo mức độ gấp
@@ -16,9 +20,11 @@ const urgencyStyles: Record<Urgency, { border: string; countdown: string }> = {
 
 interface DeadlineCardProps {
   deadline: Deadline
+  tag: Tag | null
   now: Date
   isInTrash: boolean
   onToggleDone: (deadline: Deadline) => void
+  onToggleChecklistItem: (deadline: Deadline, itemId: string) => void
   onEdit: (deadline: Deadline) => void
   onMoveToTrash: (deadline: Deadline) => void
   onRestore: (deadline: Deadline) => void
@@ -27,7 +33,7 @@ interface DeadlineCardProps {
 
 
 export function DeadlineCard(props: DeadlineCardProps) {
-  const { deadline, now, isInTrash } = props
+  const { deadline, tag, now, isInTrash } = props
 
   const dueAt = new Date(deadline.dueAt)
   const urgency = getUrgency(deadline, now)
@@ -35,6 +41,10 @@ export function DeadlineCard(props: DeadlineCardProps) {
   const isDone = urgency === 'done'
 
   const countdownText = isDone ? 'Đã xong' : formatCountdown(dueAt, now)
+
+  const isHighPriority = deadline.priority === 'high' && !isDone
+  const recurrenceLabel = recurrenceOptions.find((option) => option.value === deadline.recurrence)?.label
+  const hasMeta = tag !== null || isHighPriority || deadline.recurrence !== 'none'
 
 
   return (
@@ -54,7 +64,29 @@ export function DeadlineCard(props: DeadlineCardProps) {
 
 
       <div className="min-w-0 flex-1">
-        <h3 className={`break-words font-semibold ${isDone ? 'text-slate-400 line-through' : ''}`}>
+        {hasMeta && (
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            {isHighPriority && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+                <FlagIcon width={14} height={14} />
+                Ưu tiên cao
+              </span>
+            )}
+
+            {tag && <TagBadge tag={tag} />}
+
+            {deadline.recurrence !== 'none' && (
+              <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                <RepeatIcon width={14} height={14} />
+                {recurrenceLabel}
+              </span>
+            )}
+          </div>
+        )}
+
+        <h3
+          className={`break-words font-semibold ${isDone ? 'text-slate-400 line-through' : ''} ${deadline.priority === 'low' && !isDone ? 'text-slate-500 dark:text-slate-400' : ''}`}
+        >
           {deadline.title}
         </h3>
 
@@ -63,6 +95,12 @@ export function DeadlineCard(props: DeadlineCardProps) {
           <span className="hidden sm:inline"> · </span>
           <span className={`block font-medium sm:inline ${styles.countdown}`}>{countdownText}</span>
         </p>
+
+        <ChecklistView
+          items={deadline.checklist}
+          isReadOnly={isInTrash}
+          onToggleItem={(itemId) => props.onToggleChecklistItem(deadline, itemId)}
+        />
 
         {deadline.note && (
           <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-600 dark:text-slate-300">

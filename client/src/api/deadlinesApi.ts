@@ -1,4 +1,4 @@
-import type { Deadline, SaveDeadlineInput } from '../types/deadline'
+import type { CompleteDeadlineResult, Deadline, SaveDeadlineInput } from '../types/deadline'
 import { request } from './httpClient'
 
 
@@ -25,13 +25,18 @@ export function updateDeadline(id: string, input: SaveDeadlineInput): Promise<De
 }
 
 
-export function completeDeadline(id: string): Promise<Deadline> {
-  return request<Deadline>('POST', `${basePath}/${id}/complete`)
+export function completeDeadline(id: string): Promise<CompleteDeadlineResult> {
+  return request<CompleteDeadlineResult>('POST', `${basePath}/${id}/complete`)
 }
 
 
 export function reopenDeadline(id: string): Promise<Deadline> {
   return request<Deadline>('POST', `${basePath}/${id}/reopen`)
+}
+
+
+export function toggleChecklistItem(deadlineId: string, itemId: string): Promise<Deadline> {
+  return request<Deadline>('POST', `${basePath}/${deadlineId}/checklist/${itemId}/toggle`)
 }
 
 

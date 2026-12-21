@@ -4,11 +4,12 @@ import type { CurrentUser } from '../types/user'
 
 interface UserMenuProps {
   user: CurrentUser
+  onOpenSettings: () => void
   onSignOut: (everywhere: boolean) => void
 }
 
 
-export function UserMenu({ user, onSignOut }: UserMenuProps) {
+export function UserMenu({ user, onOpenSettings, onSignOut }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -57,6 +58,17 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
             <p className="truncate font-medium">{displayName}</p>
             <p className="truncate text-sm text-slate-500 dark:text-slate-400">{user.email}</p>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false)
+              onOpenSettings()
+            }}
+            className="block w-full px-4 py-3 text-left hover:bg-slate-100 dark:hover:bg-night-800"
+          >
+            Cài đặt
+          </button>
 
           <button
             type="button"

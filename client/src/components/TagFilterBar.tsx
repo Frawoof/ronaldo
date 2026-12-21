@@ -1,0 +1,48 @@
+import type { Tag } from '../types/tag'
+
+
+interface TagFilterBarProps {
+  tags: Tag[]
+  selectedTagId: string | null
+  onSelect: (tagId: string | null) => void
+}
+
+
+/** Hàng lọc theo tag ở đầu danh sách, vuốt ngang được trên điện thoại. */
+export function TagFilterBar({ tags, selectedTagId, onSelect }: TagFilterBarProps) {
+  if (tags.length === 0) {
+    return null
+  }
+
+  const baseClass = 'h-9 shrink-0 rounded-full border px-3 text-sm font-medium'
+  const idleClass = 'border-slate-300 text-slate-600 dark:border-night-700 dark:text-slate-300'
+
+  return (
+    <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+      <button
+        type="button"
+        onClick={() => onSelect(null)}
+        className={`${baseClass} ${selectedTagId === null ? 'border-gold bg-gold/15 text-gold-dark dark:text-gold' : idleClass}`}
+      >
+        Tất cả
+      </button>
+
+      {tags.map((tag) => {
+        const isSelected = tag.id === selectedTagId
+
+        return (
+          <button
+            key={tag.id}
+            type="button"
+            onClick={() => onSelect(isSelected ? null : tag.id)}
+            className={`${baseClass} inline-flex items-center gap-1.5 ${isSelected ? '' : idleClass}`}
+            style={isSelected ? { borderColor: tag.color, backgroundColor: `${tag.color}26`, color: tag.color } : undefined}
+          >
+            <span className="size-2 rounded-full" style={{ backgroundColor: tag.color }} />
+            {tag.name}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

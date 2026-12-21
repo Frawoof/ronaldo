@@ -4,11 +4,19 @@ import { AppHeader } from '../components/AppHeader'
 import { DeadlineFormDialog } from '../components/DeadlineFormDialog'
 import { DeadlineList } from '../components/DeadlineList'
 import { ErrorBanner } from '../components/ErrorBanner'
+import { OfflineBanner } from '../components/OfflineBanner'
 import { RonaldoVideo } from '../components/RonaldoVideo'
+import { SettingsDialog } from '../components/SettingsDialog'
+import { TagFilterBar } from '../components/TagFilterBar'
 import { UndoToast } from '../components/UndoToast'
 import { ViewTabs } from '../components/ViewTabs'
 import { useDeadlines } from '../hooks/useDeadlines'
 import { useNow } from '../hooks/useNow'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
+import { usePushNotifications } from '../hooks/usePushNotifications'
+import { useRealtimeSync } from '../hooks/useRealtimeSync'
+import { useSettings } from '../hooks/useSettings'
+import { useTags } from '../hooks/useTags'
 import type { Theme } from '../hooks/useTheme'
 import type { Deadline, DeadlineView, SaveDeadlineInput } from '../types/deadline'
 import type { CurrentUser } from '../types/user'
@@ -31,23 +39,50 @@ type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; deadl
 
 export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnauthorized }: DeadlinesPageProps) {
   const now = useNow()
+  const isOnline = useOnlineStatus()
+
   const deadlines = useDeadlines(onUnauthorized)
+  const tagStore = useTags()
+  const push = usePushNotifications()
+  const settingsStore = useSettings()
 
   const [currentView, setCurrentView] = useState<DeadlineView>('today')
+  const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
   const [formState, setFormState] = useState<FormState>({ mode: 'closed' })
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [lastTrashed, setLastTrashed] = useState<Deadline | null>(null)
+
+
+  // ---------- Đồng bộ với thiết bị khác ----------
+
+  useRealtimeSync({
+    onDeadlinesChanged: () => {
+      void deadlines.reloadActive()
+
+      if (currentView === 'trash') {
+        void deadlines.loadTrash()
+      }
+    },
+    onTagsChanged: () => void tagStore.reloadTags(),
+  })
 
 
   // ---------- Dữ liệu hiển thị ----------
 
   const isTrashView = currentView === 'trash'
 
+  // Tag đang lọc bị xóa (ở thiết bị khác) thì bỏ lọc
+  const activeTagId = tagStore.findTag(selectedTagId) ? selectedTagId : null
+
   const visibleDeadlines = useMemo(
     () =>
-      isTrashView
-        ? deadlines.trashedDeadlines
-        : filterDeadlines(deadlines.activeDeadlines, currentView, now),
-    [isTrashView, deadlines.trashedDeadlines, deadlines.activeDeadlines, currentView, now],
+      filterDeadlines(
+        isTrashView ? deadlines.trashedDeadlines : deadlines.activeDeadlines,
+        currentView,
+        now,
+        activeTagId,
+      ),
+    [isTrashView, deadlines.trashedDeadlines, deadlines.activeDeadlines, currentView, now, activeTagId],
   )
 
   const todayCount = countDueToday(deadlines.activeDeadlines, now)
@@ -67,9 +102,14 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   // Phím tắt trên máy tính: bấm N để thêm deadline
   useEffect(() => {
     const openFormOnShortcut = (event: KeyboardEvent) => {
-      const isTyping = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
+      const isTyping =
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement
 
-      if (event.key.toLowerCase() === 'n' && !isTyping && formState.mode === 'closed') {
+      const isAnyDialogOpen = formState.mode !== 'closed' || isSettingsOpen
+
+      if (event.key.toLowerCase() === 'n' && !isTyping && !isAnyDialogOpen) {
         event.preventDefault()
         setFormState({ mode: 'create' })
       }
@@ -78,7 +118,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
     window.addEventListener('keydown', openFormOnShortcut)
 
     return () => window.removeEventListener('keydown', openFormOnShortcut)
-  }, [formState.mode])
+  }, [formState.mode, isSettingsOpen])
 
 
   // ---------- Xử lý thao tác ----------
@@ -143,13 +183,18 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
           user={user}
           theme={theme}
           onToggleTheme={onToggleTheme}
+          onOpenSettings={() => setIsSettingsOpen(true)}
           onSignOut={onSignOut}
         />
 
         <main className="mx-auto max-w-3xl px-4 pb-40 pt-4 lg:px-8 lg:pb-16">
+          {!isOnline && <OfflineBanner />}
+
           {deadlines.errorMessage && (
             <ErrorBanner message={deadlines.errorMessage} onDismiss={deadlines.clearError} />
           )}
+
+          <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
 
           {deadlines.isLoading ? (
             <p className="py-16 text-center text-slate-500">Đang tải...</p>
@@ -158,7 +203,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
               deadlines={visibleDeadlines}
               view={currentView}
               now={now}
+              findTag={tagStore.findTag}
               onToggleDone={deadlines.toggleDone}
+              onToggleChecklistItem={deadlines.toggleChecklistItem}
               onEdit={(deadline) => setFormState({ mode: 'edit', deadline })}
               onMoveToTrash={handleMoveToTrash}
               onRestore={(deadline) => deadlines.restore(deadline.id)}
@@ -180,8 +227,36 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       {formState.mode !== 'closed' && (
         <DeadlineFormDialog
           editingDeadline={formState.mode === 'edit' ? formState.deadline : null}
+          tags={tagStore.tags}
+          onCreateTag={tagStore.createTag}
           onSubmit={handleSubmitForm}
           onClose={() => setFormState({ mode: 'closed' })}
+        />
+      )}
+
+      {isSettingsOpen && (
+        <SettingsDialog
+          onClose={() => setIsSettingsOpen(false)}
+          notificationProps={{
+            pushStatus: push.status,
+            isBusy: push.isBusy,
+            errorMessage: push.errorMessage ?? settingsStore.errorMessage,
+            onEnable: () => void push.enable(),
+            onDisable: () => void push.disable(),
+            onSendTest: () => void push.sendTest(),
+            settings: settingsStore.settings,
+            onUpdateSettings: (changes) => void settingsStore.updateSettings(changes),
+          }}
+          tagManagerProps={{
+            tags: tagStore.tags,
+            onUpdateTag: tagStore.updateTag,
+            onDeleteTag: async (id) => {
+              await tagStore.deleteTag(id)
+
+              // Deadline đang gắn tag này đã bị bỏ tag ở server → tải lại
+              await deadlines.reloadActive()
+            },
+          }}
         />
       )}
 

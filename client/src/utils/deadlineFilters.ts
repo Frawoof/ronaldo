@@ -8,7 +8,14 @@ import type { Deadline, DeadlineView } from '../types/deadline'
  * - Tuần này: chưa xong, hạn trong 7 ngày tới (gồm cả quá hạn).
  * - Tất cả: chưa xong lên trước theo hạn gần nhất, đã xong xuống cuối.
  */
-export function filterDeadlines(deadlines: Deadline[], view: DeadlineView, now: Date): Deadline[] {
+export function filterDeadlines(
+  allDeadlines: Deadline[],
+  view: DeadlineView,
+  now: Date,
+  tagId: string | null = null,
+): Deadline[] {
+  // Đang lọc theo tag thì chỉ giữ deadline có tag đó
+  const deadlines = tagId ? allDeadlines.filter((deadline) => deadline.tagId === tagId) : allDeadlines
   const notDone = deadlines.filter((deadline) => !deadline.completedAt)
 
   switch (view) {
@@ -41,8 +48,15 @@ function dueBefore(deadline: Deadline, limit: Date): boolean {
 }
 
 
+const priorityRank = { high: 0, normal: 1, low: 2 }
+
+
+/** Hạn gần nhất lên trước; cùng hạn thì ưu tiên cao lên trước. */
 function sortByDueDate(deadlines: Deadline[]): Deadline[] {
-  return [...deadlines].sort((first, second) => first.dueAt.localeCompare(second.dueAt))
+  return [...deadlines].sort(
+    (first, second) =>
+      first.dueAt.localeCompare(second.dueAt) || priorityRank[first.priority] - priorityRank[second.priority],
+  )
 }
 
 
