@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDraggable } from '../hooks/useDraggable'
 import { frameSize, readVideoSize, videoSizeChangedEvent } from '../utils/videoSize'
-import { CloseIcon, VideoIcon, VolumeOffIcon, VolumeOnIcon } from './icons'
+import { CloseIcon, VideoIcon } from './icons'
+import { VolumePopover } from './VolumePopover'
 
 
 // Không chọn video riêng thì dùng file đặt sẵn trong client/public/media/
@@ -15,8 +16,6 @@ const enabledKey = 'ronaldo.videoEnabled'
 const mutedKey = 'ronaldo.videoMuted'
 const volumeKey = 'ronaldo.videoVolume'
 
-/** Chạm vào nút loa trên điện thoại: thanh âm lượng hiện trong mấy giây này */
-const volumeSliderTouchMs = 4000
 
 
 function readSavedVolume(): number {
@@ -37,8 +36,6 @@ export function FloatingMedia() {
   const [isEnabled, setIsEnabled] = useState(() => localStorage.getItem(enabledKey) !== 'false')
   const [isMuted, setIsMuted] = useState(() => localStorage.getItem(mutedKey) !== 'false')
   const [volume, setVolume] = useState(readSavedVolume)
-  const [isVolumeOpen, setIsVolumeOpen] = useState(false)
-  const volumeTimerRef = useRef<number | undefined>(undefined)
   const [defaultIndex, setDefaultIndex] = useState(0)
 
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -105,13 +102,9 @@ export function FloatingMedia() {
   }
 
 
-  /** Bấm nút loa: bật/tắt tiếng, đồng thời hiện thanh âm lượng một lúc (cho điện thoại, không rê chuột được) */
+  /** Bấm nút loa: bật/tắt tiếng. Đang để âm lượng 0 mà bật tiếng thì về mức vừa phải. */
   const toggleMuted = () => {
     setMuted(!isMuted)
-
-    setIsVolumeOpen(true)
-    window.clearTimeout(volumeTimerRef.current)
-    volumeTimerRef.current = window.setTimeout(() => setIsVolumeOpen(false), volumeSliderTouchMs)
   }
 
 
@@ -125,7 +118,6 @@ export function FloatingMedia() {
     }
 
     setMuted(nextVolume === 0)
-    window.clearTimeout(volumeTimerRef.current)
   }
 
 
@@ -160,10 +152,8 @@ export function FloatingMedia() {
       title="Kéo để di chuyển"
     >
       <div
-        // Rê chuột vào video → hiện thanh âm lượng
-        onPointerEnter={(event) => event.pointerType === 'mouse' && setIsVolumeOpen(true)}
-        onPointerLeave={(event) => event.pointerType === 'mouse' && setIsVolumeOpen(false)}
-        className={`relative overflow-hidden rounded-2xl shadow-2xl ring-2 ring-gold/70 transition-transform duration-200 ${
+        // Không cắt tràn (overflow) để ô âm lượng thò ra ngoài được khi video nhỏ; tự bo góc video bên trong
+        className={`relative rounded-2xl shadow-2xl ring-2 ring-gold/70 transition-transform duration-200 ${
           draggable.isDragging ? 'scale-105' : 'float-bob'
         }`}
       >
@@ -182,7 +172,7 @@ export function FloatingMedia() {
               if (video.videoWidth && video.videoHeight) setAspectRatio(video.videoWidth / video.videoHeight)
             }}
             onError={() => !customVideo.url && setDefaultIndex((index) => index + 1)}
-            className="pointer-events-none block w-full object-cover"
+            className="pointer-events-none block w-full rounded-2xl object-cover"
             style={{ height }}
           />
         ) : (
@@ -196,7 +186,7 @@ export function FloatingMedia() {
               if (image.naturalWidth && image.naturalHeight) setAspectRatio(image.naturalWidth / image.naturalHeight)
             }}
             onError={() => !customVideo.url && setDefaultIndex((index) => index + 1)}
-            className="pointer-events-none block w-full object-cover"
+            className="pointer-events-none block w-full rounded-2xl object-cover"
             style={{ height }}
           />
         )}
@@ -204,40 +194,18 @@ export function FloatingMedia() {
 
         <div className="absolute right-1.5 top-1.5 flex gap-1" data-no-drag>
           {source.type === 'video' && (
-            <MediaButton label={isMuted ? 'Bật tiếng' : 'Tắt tiếng'} onClick={toggleMuted}>
-              {isMuted ? <VolumeOffIcon width={14} height={14} /> : <VolumeOnIcon width={14} height={14} />}
-            </MediaButton>
+            <VolumePopover
+              percent={isMuted ? 0 : Math.round(volume * 100)}
+              isMuted={isMuted}
+              onToggleMuted={toggleMuted}
+              onChange={changeVolume}
+            />
           )}
 
           <MediaButton label="Ẩn video" onClick={() => setEnabled(false)}>
             <CloseIcon width={14} height={14} />
           </MediaButton>
         </div>
-
-
-        {/* Thanh âm lượng ở chân video */}
-        {source.type === 'video' && (
-          <div
-            data-no-drag
-            className={`absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-full bg-black/60 px-2.5 py-1.5 text-white backdrop-blur transition-all duration-200 ${
-              isVolumeOpen ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'
-            }`}
-          >
-            {isMuted ? <VolumeOffIcon width={14} height={14} /> : <VolumeOnIcon width={14} height={14} />}
-
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={isMuted ? 0 : Math.round(volume * 100)}
-              onChange={(event) => changeVolume(Number(event.target.value))}
-              aria-label="Âm lượng video"
-              className="h-1.5 min-w-0 flex-1 rounded-full accent-gold outline-none focus-visible:ring-2 focus-visible:ring-gold"
-            />
-
-            <span className="w-8 text-right text-[11px] tabular-nums">{isMuted ? 0 : Math.round(volume * 100)}%</span>
-          </div>
-        )}
       </div>
     </div>
   )
