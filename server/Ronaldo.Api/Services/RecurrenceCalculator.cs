@@ -8,7 +8,7 @@ namespace Ronaldo.Api.Services;
 public static class RecurrenceCalculator
 {
     /// <summary>
-    /// Cộng thêm 1 tuần / 1 tháng cho tới khi hạn mới nằm ở tương lai.
+    /// Cộng thêm 1 ngày / 1 tuần / 1 tháng cho tới khi hạn mới nằm ở tương lai.
     /// Ví dụ: bài tập thứ Hai hằng tuần, lỡ 3 tuần mới đánh dấu xong
     /// → kỳ tiếp theo là thứ Hai sắp tới, không phải thứ Hai đã qua.
     /// </summary>
@@ -34,6 +34,7 @@ public static class RecurrenceCalculator
     {
         return recurrence switch
         {
+            DeadlineRecurrence.Daily => dueAt.AddDays(1),
             DeadlineRecurrence.Weekly => dueAt.AddDays(7),
             DeadlineRecurrence.Monthly => dueAt.AddMonths(1),
             _ => throw new ArgumentOutOfRangeException(nameof(recurrence)),
@@ -53,6 +54,7 @@ public static class RecurrenceCalculator
             Note = completed.Note,
             Link = completed.Link,
             Priority = completed.Priority,
+            Kind = completed.Kind,
             TagId = completed.TagId,
             Recurrence = completed.Recurrence,
             ReminderOffsetsMinutes = [.. completed.ReminderOffsetsMinutes],

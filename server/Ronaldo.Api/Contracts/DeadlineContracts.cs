@@ -16,7 +16,8 @@ public record SaveDeadlineRequest(
     Guid? TagId = null,
     DeadlineRecurrence Recurrence = DeadlineRecurrence.None,
     List<int>? ReminderOffsetsMinutes = null,
-    List<ChecklistItemRequest>? Checklist = null);
+    List<ChecklistItemRequest>? Checklist = null,
+    DeadlineKind Kind = DeadlineKind.Assignment);
 
 
 /// <summary>Id để trống nghĩa là bước mới.</summary>
@@ -36,6 +37,7 @@ public record DeadlineResponse(
     string? Note,
     string? Link,
     DeadlinePriority Priority,
+    DeadlineKind Kind,
     Guid? TagId,
     DeadlineRecurrence Recurrence,
     List<int> ReminderOffsetsMinutes,
@@ -52,6 +54,7 @@ public record DeadlineResponse(
         deadline.Note,
         deadline.Link,
         deadline.Priority,
+        deadline.Kind,
         deadline.TagId,
         deadline.Recurrence,
         deadline.ReminderOffsetsMinutes,
@@ -117,6 +120,11 @@ public static class SaveDeadlineRequestValidator
         if (!Enum.IsDefined(request.Priority))
         {
             errors["priority"] = ["Mức ưu tiên không hợp lệ."];
+        }
+
+        if (!Enum.IsDefined(request.Kind))
+        {
+            errors["kind"] = ["Loại deadline không hợp lệ."];
         }
 
         if (!Enum.IsDefined(request.Recurrence))

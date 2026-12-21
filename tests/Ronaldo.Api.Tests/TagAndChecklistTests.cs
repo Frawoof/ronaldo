@@ -108,6 +108,7 @@ public class TagAndChecklistTests(RonaldoApiFactory factory) : IClassFixture<Ron
         var deadline = await CreateDeadlineAsync(client, request);
 
         Assert.Equal(DeadlinePriority.High, deadline.Priority);
+        Assert.Equal(DeadlineKind.Assignment, deadline.Kind);
         Assert.Equal([4320, 1440, 60], deadline.ReminderOffsetsMinutes);
         Assert.Equal(2, deadline.Checklist.Count);
 

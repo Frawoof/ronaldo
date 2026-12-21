@@ -43,13 +43,15 @@ public static class VietnameseText
     }
 
 
-    public static string FormatDigestBody(int dueTodayCount, int dueThisWeekCount)
+    public static string FormatDigestBody(int dueTodayCount, int dueThisWeekCount, int examsThisWeekCount = 0)
     {
         if (dueTodayCount == 0 && dueThisWeekCount == 0)
         {
             return "Hôm nay và cả tuần này đều trống. Tận hưởng nhé!";
         }
 
-        return $"Hôm nay có {dueTodayCount} deadline, tuần này có {dueThisWeekCount}.";
+        var examText = examsThisWeekCount > 0 ? $" Có {examsThisWeekCount} bài kiểm tra trong tuần." : "";
+
+        return $"Hôm nay có {dueTodayCount} deadline, tuần này có {dueThisWeekCount}.{examText}";
     }
 }

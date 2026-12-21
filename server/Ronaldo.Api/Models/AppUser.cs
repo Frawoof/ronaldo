@@ -33,6 +33,9 @@ public class AppUser
     /// <summary>Giờ gửi tóm tắt buổi sáng (0–23) theo giờ địa phương.</summary>
     public int DailyDigestHour { get; set; } = 7;
 
+    /// <summary>Phút của giờ gửi tóm tắt (0–59), ví dụ 7:30 → giờ 7, phút 30.</summary>
+    public int DailyDigestMinute { get; set; }
+
     /// <summary>Ngày (theo giờ địa phương) đã gửi tóm tắt gần nhất, để mỗi ngày chỉ gửi 1 lần.</summary>
     public DateOnly? LastDigestDate { get; set; }
 }

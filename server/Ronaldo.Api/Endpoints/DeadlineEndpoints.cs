@@ -285,6 +285,7 @@ public static class DeadlineEndpoints
         deadline.Link = string.IsNullOrWhiteSpace(request.Link) ? null : request.Link.Trim();
 
         deadline.Priority = request.Priority;
+        deadline.Kind = request.Kind;
         deadline.TagId = request.TagId;
         deadline.Recurrence = request.Recurrence;
 

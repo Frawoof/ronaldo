@@ -69,7 +69,7 @@ public class ReminderLogicTests
         var vietnam = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
         var nowUtc = new DateTime(2026, 12, 21, utcHour, utcMinute, 0, DateTimeKind.Utc);
 
-        Assert.Equal(expected, ReminderPlanner.ShouldSendDigest(nowUtc, vietnam, 7, lastDigestDate: null));
+        Assert.Equal(expected, ReminderPlanner.ShouldSendDigest(nowUtc, vietnam, 7, 0, lastDigestDate: null));
     }
 
 
@@ -79,8 +79,22 @@ public class ReminderLogicTests
         var vietnam = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
         var nowUtc = new DateTime(2026, 12, 21, 0, 30, 0, DateTimeKind.Utc); // 7:30 sáng 21/12 giờ VN
 
-        Assert.False(ReminderPlanner.ShouldSendDigest(nowUtc, vietnam, 7, new DateOnly(2026, 12, 21)));
-        Assert.True(ReminderPlanner.ShouldSendDigest(nowUtc, vietnam, 7, new DateOnly(2026, 12, 20)));
+        Assert.False(ReminderPlanner.ShouldSendDigest(nowUtc, vietnam, 7, 0, new DateOnly(2026, 12, 21)));
+        Assert.True(ReminderPlanner.ShouldSendDigest(nowUtc, vietnam, 7, 0, new DateOnly(2026, 12, 20)));
+    }
+
+
+    [Theory]
+    [InlineData(10, 29, false)] // 17:29 giờ VN: chưa tới 17:30
+    [InlineData(10, 30, true)]  // 17:30 đúng giờ
+    [InlineData(13, 29, true)]  // 20:29: vẫn trong 3 tiếng
+    [InlineData(13, 31, false)] // 20:31: quá 3 tiếng
+    public void DigestRespectsMinute(int utcHour, int utcMinute, bool expected)
+    {
+        var vietnam = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+        var nowUtc = new DateTime(2026, 12, 21, utcHour, utcMinute, 0, DateTimeKind.Utc);
+
+        Assert.Equal(expected, ReminderPlanner.ShouldSendDigest(nowUtc, vietnam, 17, 30, lastDigestDate: null));
     }
 
 
@@ -95,6 +109,15 @@ public class ReminderLogicTests
         var nextDueAt = RecurrenceCalculator.GetNextDueAt(dueAt, DeadlineRecurrence.Weekly, now);
 
         Assert.Equal(dueAt.AddDays(21), nextDueAt);
+    }
+
+
+    [Fact]
+    public void DailyRecurrenceMovesToTomorrow()
+    {
+        var nextDueAt = RecurrenceCalculator.GetNextDueAt(dueAt, DeadlineRecurrence.Daily, dueAt.AddHours(-1));
+
+        Assert.Equal(dueAt.AddDays(1), nextDueAt);
     }
 
 

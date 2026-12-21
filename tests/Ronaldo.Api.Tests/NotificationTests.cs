@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Ronaldo.Api.Contracts;
 using Ronaldo.Api.Data;
+using Ronaldo.Api.Models;
 using Ronaldo.Api.Services.Push;
 using Ronaldo.Api.Services.Realtime;
 
@@ -179,10 +180,29 @@ public class NotificationTests(RonaldoApiFactory factory) : IClassFixture<Ronald
         Assert.Equal(HttpStatusCode.BadRequest, badZone.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, badHour.StatusCode);
 
-        await client.PutAsJsonAsync("/api/settings", new SaveSettingsRequest("Asia/Tokyo", false, 6), ApiJson.Options);
+        var badMinute = await client.PutAsJsonAsync("/api/settings", new SaveSettingsRequest("Asia/Ho_Chi_Minh", true, 7, 60), ApiJson.Options);
+        Assert.Equal(HttpStatusCode.BadRequest, badMinute.StatusCode);
+
+        await client.PutAsJsonAsync("/api/settings", new SaveSettingsRequest("Asia/Tokyo", false, 6, 45), ApiJson.Options);
         var saved = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", ApiJson.Options);
 
-        Assert.Equal(new SettingsResponse("Asia/Tokyo", false, 6), saved);
+        Assert.Equal(new SettingsResponse("Asia/Tokyo", false, 6, 45), saved);
+    }
+
+
+    [Fact]
+    public async Task TestDigestCountsExams()
+    {
+        var (client, userId) = await CreateUserWithDeviceAsync();
+
+        var exam = new SaveDeadlineRequest("Thi giữa kỳ", DateTimeOffset.UtcNow.AddDays(2), null, null, Kind: DeadlineKind.Exam);
+        await client.PostAsJsonAsync("/api/deadlines", exam, ApiJson.Options);
+
+        var response = await client.PostAsync("/api/push/test-digest", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var digest = factory.PushSender.MessagesFor(userId).Last(message => message.Tag == "daily-digest");
+        Assert.Contains("1 bài kiểm tra", digest.Body);
     }
 
 

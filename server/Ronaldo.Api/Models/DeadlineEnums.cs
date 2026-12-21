@@ -15,4 +15,13 @@ public enum DeadlineRecurrence
     None = 0,
     Weekly = 1,
     Monthly = 2,
+    Daily = 3,
+}
+
+
+/// <summary>Loại deadline: bài phải nộp (bài tập, báo cáo, bài nhóm...) hoặc lịch kiểm tra / thi.</summary>
+public enum DeadlineKind
+{
+    Assignment = 0,
+    Exam = 1,
 }

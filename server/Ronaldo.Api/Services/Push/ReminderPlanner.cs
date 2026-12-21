@@ -45,19 +45,21 @@ public static class ReminderPlanner
 
 
     /// <summary>
-    /// Có nên gửi tóm tắt buổi sáng cho người dùng bây giờ không.
+    /// Có nên gửi tóm tắt cho người dùng bây giờ không (giờ:phút đã chọn, theo giờ địa phương).
     /// Chỉ gửi trong 3 giờ kể từ giờ đã chọn, để server ngủ dậy muộn cũng không gửi lúc nửa đêm.
     /// </summary>
     public static bool ShouldSendDigest(
         DateTime nowUtc,
         TimeZoneInfo timeZone,
         int digestHour,
+        int digestMinute,
         DateOnly? lastDigestDate)
     {
         var localNow = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, timeZone);
         var localToday = DateOnly.FromDateTime(localNow);
 
-        var isInWindow = localNow.Hour >= digestHour && localNow.Hour < digestHour + 3;
+        var scheduledAt = localNow.Date.AddHours(digestHour).AddMinutes(digestMinute);
+        var isInWindow = localNow >= scheduledAt && localNow < scheduledAt.AddHours(3);
 
         return isInWindow && lastDigestDate != localToday;
     }

@@ -158,29 +158,13 @@ public class ReminderService(
         AppDbContext db, AppUser user, TimeZoneInfo timeZone, DateTime now, CancellationToken cancellationToken)
     {
         if (!user.DailyDigestEnabled
-            || !ReminderPlanner.ShouldSendDigest(now, timeZone, user.DailyDigestHour, user.LastDigestDate))
+            || !ReminderPlanner.ShouldSendDigest(now, timeZone, user.DailyDigestHour, user.DailyDigestMinute, user.LastDigestDate))
         {
             return;
         }
 
-        var localNow = TimeZoneInfo.ConvertTimeFromUtc(now, timeZone);
-        var localToday = DateOnly.FromDateTime(localNow);
-
-        // Cuối ngày hôm nay và cuối ngày thứ 7 tính từ hôm nay, theo giờ địa phương → đổi về UTC
-        var endOfTodayUtc = TimeZoneInfo.ConvertTimeToUtc(localNow.Date.AddDays(1), timeZone);
-        var endOfWeekUtc = TimeZoneInfo.ConvertTimeToUtc(localNow.Date.AddDays(8), timeZone);
-
-        var openDeadlines = db.Deadlines
-            .IgnoreQueryFilters()
-            .Where(d => d.UserId == user.Id && d.CompletedAt == null && d.DeletedAt == null);
-
-        var dueTodayCount = await openDeadlines.CountAsync(d => d.DueAt < endOfTodayUtc, cancellationToken);
-        var dueThisWeekCount = await openDeadlines.CountAsync(d => d.DueAt < endOfWeekUtc, cancellationToken);
-
-        var message = new PushMessage(
-            Title: "☀️ Chào buổi sáng",
-            Body: VietnameseText.FormatDigestBody(dueTodayCount, dueThisWeekCount),
-            Tag: "daily-digest");
+        var localToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, timeZone));
+        var message = await DigestBuilder.BuildAsync(db, user.Id, timeZone, now, cancellationToken);
 
         await pushSender.SendToUserAsync(db, user.Id, message, cancellationToken);
 
@@ -189,7 +173,7 @@ public class ReminderService(
     }
 
 
-    private static TimeZoneInfo FindTimeZone(string timeZoneId)
+    public static TimeZoneInfo FindTimeZone(string timeZoneId)
     {
         return TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone) ? timeZone : fallbackTimeZone;
     }

@@ -57,6 +57,9 @@ namespace Ronaldo.Api.Data.Migrations
                     b.Property<int>("DailyDigestHour")
                         .HasColumnType("integer");
 
+                    b.Property<int>("DailyDigestMinute")
+                        .HasColumnType("integer");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -110,6 +113,9 @@ namespace Ronaldo.Api.Data.Migrations
 
                     b.Property<DateTime>("DueAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Link")
                         .HasMaxLength(2000)

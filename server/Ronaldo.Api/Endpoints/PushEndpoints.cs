@@ -21,6 +21,7 @@ public static class PushEndpoints
         group.MapPost("/subscriptions", Subscribe);
         group.MapPost("/subscriptions/remove", Unsubscribe);
         group.MapPost("/test", SendTestNotification);
+        group.MapPost("/test-digest", SendTestDigest);
 
         return group;
     }
@@ -94,6 +95,22 @@ public static class PushEndpoints
             Tag: "test");
 
         var result = await pushSender.SendToUserAsync(db, currentUser.UserId, message);
+
+        return Results.Ok(new { deliveredCount = result.DeliveredCount, failures = result.Failures });
+    }
+
+
+    /// <summary>Gửi ngay bản tóm tắt (giống bản tự động hằng ngày) để xem thử.</summary>
+    private static async Task<IResult> SendTestDigest(
+        AppDbContext db,
+        ICurrentUser currentUser,
+        IPushNotificationSender pushSender)
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == currentUser.UserId);
+        var timeZone = ReminderService.FindTimeZone(user.TimeZoneId);
+
+        var message = await DigestBuilder.BuildAsync(db, user.Id, timeZone, DateTime.UtcNow);
+        var result = await pushSender.SendToUserAsync(db, user.Id, message);
 
         return Results.Ok(new { deliveredCount = result.DeliveredCount, failures = result.Failures });
     }

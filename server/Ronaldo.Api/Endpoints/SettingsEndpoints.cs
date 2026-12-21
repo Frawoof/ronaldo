@@ -30,7 +30,7 @@ public static class SettingsEndpoints
             return Results.NotFound();
         }
 
-        return Results.Ok(new SettingsResponse(user.TimeZoneId, user.DailyDigestEnabled, user.DailyDigestHour));
+        return Results.Ok(new SettingsResponse(user.TimeZoneId, user.DailyDigestEnabled, user.DailyDigestHour, user.DailyDigestMinute));
     }
 
 
@@ -53,9 +53,10 @@ public static class SettingsEndpoints
         user.TimeZoneId = request.TimeZoneId;
         user.DailyDigestEnabled = request.DailyDigestEnabled;
         user.DailyDigestHour = request.DailyDigestHour;
+        user.DailyDigestMinute = request.DailyDigestMinute;
 
         await db.SaveChangesAsync();
 
-        return Results.Ok(new SettingsResponse(user.TimeZoneId, user.DailyDigestEnabled, user.DailyDigestHour));
+        return Results.Ok(new SettingsResponse(user.TimeZoneId, user.DailyDigestEnabled, user.DailyDigestHour, user.DailyDigestMinute));
     }
 }

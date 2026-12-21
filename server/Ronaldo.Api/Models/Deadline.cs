@@ -22,6 +22,8 @@ public class Deadline
 
     public DeadlinePriority Priority { get; set; } = DeadlinePriority.Normal;
 
+    public DeadlineKind Kind { get; set; } = DeadlineKind.Assignment;
+
     /// <summary>Tag / môn học (không bắt buộc).</summary>
     public Guid? TagId { get; set; }
 
