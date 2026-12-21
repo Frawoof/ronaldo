@@ -160,3 +160,10 @@ export const VolumeOffIcon = (props: IconProps) => (
     <path d="M4 9v6h4l5 4V5L8 9H4zM17 9l5 5M22 9l-5 5" />
   </BaseIcon>
 )
+
+export const ExamIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <rect x="5" y="3" width="14" height="18" rx="2" />
+    <path d="M9 3v2h6V3M8.5 11l2 2 4-4M8.5 17h7" />
+  </BaseIcon>
+)

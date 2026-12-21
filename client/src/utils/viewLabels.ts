@@ -2,6 +2,7 @@ import type { DeadlineView } from '../types/deadline'
 
 
 export const viewLabels: Record<DeadlineView, string> = {
+  exams: 'Kiểm tra',
   today: 'Hôm nay',
   week: 'Tuần này',
   all: 'Tất cả',

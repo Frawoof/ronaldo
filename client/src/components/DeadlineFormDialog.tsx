@@ -1,10 +1,11 @@
 import { addDays, setHours, setMinutes } from 'date-fns'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import type { Deadline, Priority, Recurrence, SaveDeadlineInput } from '../types/deadline'
+import type { Deadline, DeadlineKind, Priority, Recurrence, SaveDeadlineInput } from '../types/deadline'
 import type { SaveTagInput, Tag } from '../types/tag'
 import { fromDateTimeInputValue, toDateTimeInputValue } from '../utils/dateUtils'
 import {
   defaultReminderOffsets,
+  kindOptions,
   priorityOptions,
   recurrenceOptions,
   reminderOptions,
@@ -37,6 +38,7 @@ interface FormValues {
   note: string
   link: string
   priority: Priority
+  kind: DeadlineKind
   tagId: string | null
   recurrence: Recurrence
   reminderOffsetsMinutes: number[]
@@ -107,6 +109,7 @@ export function DeadlineFormDialog({
       note: values.note.trim() || null,
       link: values.link.trim() || null,
       priority: values.priority,
+      kind: values.kind,
       tagId: values.tagId,
       recurrence: values.recurrence,
       reminderOffsetsMinutes: values.reminderOffsetsMinutes,
@@ -156,6 +159,15 @@ export function DeadlineFormDialog({
               maxLength={200}
               autoFocus
               className={inputClass}
+            />
+          </Field>
+
+          <Field label="Loại">
+            <ChipGroup
+              ariaLabel="Loại deadline"
+              options={kindOptions}
+              isSelected={(value) => value === values.kind}
+              onToggle={(value) => updateField('kind', value)}
             />
           </Field>
 
@@ -302,6 +314,7 @@ function getInitialValues(deadline: Deadline | null, draft: SaveDeadlineInput | 
       note: deadline.note ?? '',
       link: deadline.link ?? '',
       priority: deadline.priority,
+      kind: deadline.kind,
       tagId: deadline.tagId,
       recurrence: deadline.recurrence,
       reminderOffsetsMinutes: deadline.reminderOffsetsMinutes,
@@ -316,6 +329,7 @@ function getInitialValues(deadline: Deadline | null, draft: SaveDeadlineInput | 
       note: draft.note ?? '',
       link: draft.link ?? '',
       priority: draft.priority,
+      kind: draft.kind,
       tagId: draft.tagId,
       recurrence: draft.recurrence,
       reminderOffsetsMinutes: draft.reminderOffsetsMinutes,
@@ -332,6 +346,7 @@ function getInitialValues(deadline: Deadline | null, draft: SaveDeadlineInput | 
     note: '',
     link: '',
     priority: 'normal',
+    kind: 'assignment',
     tagId: null,
     recurrence: 'none',
     reminderOffsetsMinutes: defaultReminderOffsets,

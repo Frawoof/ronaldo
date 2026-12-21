@@ -23,6 +23,13 @@
   body {
     @apply min-h-dvh bg-slate-50 text-slate-900 antialiased;
     @apply dark:bg-night-950 dark:text-slate-100;
+
+    /* Vài quầng màu rất nhẹ phía sau cho nền đỡ đơn điệu */
+    background-image:
+      radial-gradient(40rem 30rem at 0% 0%, rgba(232, 185, 49, 0.10), transparent 70%),
+      radial-gradient(36rem 28rem at 100% 10%, rgba(139, 92, 246, 0.08), transparent 70%),
+      radial-gradient(40rem 30rem at 50% 100%, rgba(14, 165, 233, 0.07), transparent 70%);
+    background-attachment: fixed;
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   }
 
@@ -103,9 +110,11 @@ dialog[open]::backdrop {
 }
 
 /* Menu nổi trượt vào khi mở trang */
+/* Chỉ trượt theo chiều ngang: phần căn giữa dọc do class -translate-y-1/2 lo
+   (Tailwind v4 dùng thuộc tính "translate" riêng, cộng dồn với "transform") */
 @keyframes nav-in-left {
-  from { opacity: 0; transform: translate(-24px, -50%); }
-  to { opacity: 1; transform: translate(0, -50%); }
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes nav-in-bottom {

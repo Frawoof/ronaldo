@@ -1,35 +1,42 @@
 import { addDays, endOfDay } from 'date-fns'
-import type { Deadline, DeadlineView } from '../types/deadline'
+import type { Deadline, DeadlineView, SortMode } from '../types/deadline'
 
 
 /**
  * Lọc và sắp xếp danh sách theo tab đang xem.
+ * - Tất cả: chưa xong lên trước, đã xong xuống cuối.
+ * - Kiểm tra: bài kiểm tra chưa xong (gồm cả đã qua ngày mà chưa đánh dấu xong).
  * - Hôm nay: chưa xong, hạn trước cuối ngày hôm nay (gồm cả quá hạn).
  * - Tuần này: chưa xong, hạn trong 7 ngày tới (gồm cả quá hạn).
- * - Tất cả: chưa xong lên trước theo hạn gần nhất, đã xong xuống cuối.
  */
 export function filterDeadlines(
   allDeadlines: Deadline[],
   view: DeadlineView,
   now: Date,
   tagId: string | null = null,
+  sortMode: SortMode = 'due',
 ): Deadline[] {
   // Đang lọc theo tag thì chỉ giữ deadline có tag đó
   const deadlines = tagId ? allDeadlines.filter((deadline) => deadline.tagId === tagId) : allDeadlines
   const notDone = deadlines.filter((deadline) => !deadline.completedAt)
 
+  const sort = (items: Deadline[]) => sortDeadlines(items, sortMode)
+
   switch (view) {
-    case 'today':
-      return sortByDueDate(notDone.filter((deadline) => dueBefore(deadline, endOfDay(now))))
-
-    case 'week':
-      return sortByDueDate(notDone.filter((deadline) => dueBefore(deadline, endOfDay(addDays(now, 7)))))
-
     case 'all': {
       const done = deadlines.filter((deadline) => deadline.completedAt)
 
-      return [...sortByDueDate(notDone), ...sortByCompletedDate(done)]
+      return [...sort(notDone), ...sortByCompletedDate(done)]
     }
+
+    case 'exams':
+      return sort(notDone.filter((deadline) => deadline.kind === 'exam'))
+
+    case 'today':
+      return sort(notDone.filter((deadline) => dueBefore(deadline, endOfDay(now))))
+
+    case 'week':
+      return sort(notDone.filter((deadline) => dueBefore(deadline, endOfDay(addDays(now, 7)))))
 
     case 'trash':
       return deadlines
@@ -40,9 +47,44 @@ export function filterDeadlines(
 }
 
 
-/** Số deadline chưa xong cần làm hôm nay, hiện trên tab. */
-export function countDueToday(deadlines: Deadline[], now: Date): number {
-  return filterDeadlines(deadlines, 'today', now).length
+/** Số nhỏ hiện trên từng nút menu: số việc chưa xong trong tab đó. */
+export function countPerView(
+  activeDeadlines: Deadline[],
+  trashedCount: number,
+  now: Date,
+): Partial<Record<DeadlineView, number>> {
+  return {
+    all: activeDeadlines.filter((deadline) => !deadline.completedAt).length,
+    exams: filterDeadlines(activeDeadlines, 'exams', now).length,
+    today: filterDeadlines(activeDeadlines, 'today', now).length,
+    week: filterDeadlines(activeDeadlines, 'week', now).length,
+    trash: trashedCount,
+  }
+}
+
+
+// ---------- Sắp xếp ----------
+
+const priorityRank = { high: 0, normal: 1, low: 2 }
+
+
+export function sortDeadlines(deadlines: Deadline[], sortMode: SortMode): Deadline[] {
+  const byDue = (first: Deadline, second: Deadline) => first.dueAt.localeCompare(second.dueAt)
+  const byPriority = (first: Deadline, second: Deadline) => priorityRank[first.priority] - priorityRank[second.priority]
+
+  const compare: Record<SortMode, (first: Deadline, second: Deadline) => number> = {
+    // Hạn gần nhất lên trước; cùng hạn thì ưu tiên cao lên trước
+    due: (first, second) => byDue(first, second) || byPriority(first, second),
+
+    // Ưu tiên cao lên trước; cùng mức ưu tiên thì hạn gần nhất lên trước
+    priority: (first, second) => byPriority(first, second) || byDue(first, second),
+
+    newest: (first, second) => second.createdAt.localeCompare(first.createdAt),
+
+    title: (first, second) => first.title.localeCompare(second.title, 'vi'),
+  }
+
+  return [...deadlines].sort(compare[sortMode])
 }
 
 
@@ -51,20 +93,6 @@ function dueBefore(deadline: Deadline, limit: Date): boolean {
 }
 
 
-const priorityRank = { high: 0, normal: 1, low: 2 }
-
-
-/** Hạn gần nhất lên trước; cùng hạn thì ưu tiên cao lên trước. */
-function sortByDueDate(deadlines: Deadline[]): Deadline[] {
-  return [...deadlines].sort(
-    (first, second) =>
-      first.dueAt.localeCompare(second.dueAt) || priorityRank[first.priority] - priorityRank[second.priority],
-  )
-}
-
-
 function sortByCompletedDate(deadlines: Deadline[]): Deadline[] {
-  return [...deadlines].sort((first, second) =>
-    (second.completedAt ?? '').localeCompare(first.completedAt ?? ''),
-  )
+  return [...deadlines].sort((first, second) => (second.completedAt ?? '').localeCompare(first.completedAt ?? ''))
 }

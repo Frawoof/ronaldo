@@ -2,6 +2,9 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { useCustomMedia, type CustomMedia } from '../hooks/useCustomMedia'
 import { deleteMedia, saveMedia, type MediaKey } from '../utils/mediaStore'
 import { isSoundEnabled, playSiuuu, setSoundEnabled } from '../utils/siuuuSound'
+import { readVideoSize, saveVideoSize, videoSizeOptions, type VideoSize } from '../utils/videoSize'
+import { ChipGroup } from './ChipGroup'
+import { Switch } from './Switch'
 
 
 const maxVideoBytes = 60 * 1024 * 1024
@@ -16,6 +19,7 @@ export function MediaSettings() {
   const customSound = useCustomMedia('siuuuSound')
 
   const [soundEnabled, setSoundEnabledState] = useState(isSoundEnabled)
+  const [videoSize, setVideoSize] = useState<VideoSize>(readVideoSize)
 
 
   return (
@@ -24,7 +28,7 @@ export function MediaSettings() {
 
       <MediaPicker
         title="Video góc màn hình"
-        hint="MP4, WebM hoặc GIF, tối đa 60MB. Có tiếng thì bấm biểu tượng loa trên video để bật."
+        hint="MP4, WebM hoặc GIF, tối đa 60MB. Khung tự theo tỉ lệ video (dọc, ngang, vuông). Có tiếng thì bấm biểu tượng loa trên video để bật."
         accept="video/*,image/gif"
         mediaKey="cornerVideo"
         maxBytes={maxVideoBytes}
@@ -32,9 +36,23 @@ export function MediaSettings() {
         defaultLabel="Đang dùng video mặc định"
       />
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-medium">Cỡ video</span>
+
+        <ChipGroup
+          ariaLabel="Cỡ video"
+          options={videoSizeOptions}
+          isSelected={(value) => value === videoSize}
+          onToggle={(value) => {
+            setVideoSize(value)
+            saveVideoSize(value)
+          }}
+        />
+      </div>
+
 
       <div className="flex flex-col gap-3">
-        <label className="flex min-h-11 items-center justify-between gap-3">
+        <div className="flex min-h-11 items-center justify-between gap-3">
           <span>
             <span className="block font-medium">Tiếng SIUUU</span>
             <span className="block text-sm text-slate-500 dark:text-slate-400">
@@ -42,16 +60,15 @@ export function MediaSettings() {
             </span>
           </span>
 
-          <input
-            type="checkbox"
+          <Switch
             checked={soundEnabled}
-            onChange={(event) => {
-              setSoundEnabledState(event.target.checked)
-              setSoundEnabled(event.target.checked)
+            onChange={(value) => {
+              setSoundEnabledState(value)
+              setSoundEnabled(value)
             }}
-            className="size-6 shrink-0 accent-gold"
+            label="Bật tiếng SIUUU"
           />
-        </label>
+        </div>
 
         <MediaPicker
           title="File âm thanh"

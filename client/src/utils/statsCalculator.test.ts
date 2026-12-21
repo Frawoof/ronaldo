@@ -18,6 +18,7 @@ function deadline(due: Date, completed: Date | null): Deadline {
     note: null,
     link: null,
     priority: 'normal',
+    kind: 'assignment',
     tagId: null,
     recurrence: 'none',
     reminderOffsetsMinutes: [],

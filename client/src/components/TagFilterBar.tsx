@@ -18,7 +18,7 @@ export function TagFilterBar({ tags, selectedTagId, onSelect }: TagFilterBarProp
   const idleClass = 'border-slate-300 text-slate-600 dark:border-night-700 dark:text-slate-300'
 
   return (
-    <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+    <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap">
       <button
         type="button"
         onClick={() => onSelect(null)}

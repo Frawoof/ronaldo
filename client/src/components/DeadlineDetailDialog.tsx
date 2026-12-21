@@ -84,6 +84,12 @@ export function DeadlineDetailDialog(props: DeadlineDetailDialogProps) {
                 </span>
               )}
 
+              {deadline.kind === 'exam' && (
+                <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  📝 Kiểm tra
+                </span>
+              )}
+
               {tag && <TagBadge tag={tag} />}
             </div>
 

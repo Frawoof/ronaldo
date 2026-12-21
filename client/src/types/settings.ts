@@ -5,4 +5,7 @@ export interface UserSettings {
 
   /** 0–23, theo giờ địa phương */
   dailyDigestHour: number
+
+  /** 0–59 */
+  dailyDigestMinute: number
 }

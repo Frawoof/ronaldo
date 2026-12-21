@@ -40,6 +40,7 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
     note: null,
     link: parsed.link,
     priority: parsed.priority,
+    kind: parsed.kind,
     tagId: parsed.tagId,
     recurrence: parsed.recurrence,
     reminderOffsetsMinutes: defaultReminderOffsets,
@@ -93,6 +94,8 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
           </span>
 
           {tag && <TagBadge tag={tag} />}
+
+          {parsed.kind === 'exam' && <span className="font-medium text-rose-600 dark:text-rose-400">📝 Kiểm tra</span>}
 
           {parsed.priority === 'high' && <span className="font-medium text-red-600 dark:text-red-400">Ưu tiên cao</span>}
 

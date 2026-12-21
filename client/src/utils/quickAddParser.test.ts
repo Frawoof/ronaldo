@@ -179,3 +179,32 @@ describe('link', () => {
     expect(parse('xem http://example.com').link).toBeNull()
   })
 })
+
+
+describe('loại deadline và lặp hằng ngày', () => {
+  it('nhận ra bài kiểm tra nhưng giữ nguyên tên', () => {
+    const result = parse('thi giữa kỳ toán thứ 6 7h30')
+
+    expect(result.kind).toBe('exam')
+    expect(result.title).toBe('thi giữa kỳ toán')
+  })
+
+  it('kiểm tra 15 phút', () => {
+    expect(parse('kiểm tra 15 phút mai').kind).toBe('exam')
+  })
+
+  it('bài nộp bình thường', () => {
+    expect(parse('nộp báo cáo thứ 6').kind).toBe('assignment')
+  })
+
+  it('"thiết kế" không bị nhầm là thi', () => {
+    expect(parse('thiết kế giao diện').kind).toBe('assignment')
+  })
+
+  it('hằng ngày', () => {
+    const result = parse('uống thuốc hằng ngày 8h')
+
+    expect(result.recurrence).toBe('daily')
+    expect(result.title).toBe('uống thuốc')
+  })
+})

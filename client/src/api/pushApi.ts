@@ -40,3 +40,9 @@ export interface TestNotificationResult {
 export function sendTestNotification(): Promise<TestNotificationResult> {
   return request<TestNotificationResult>('POST', '/api/push/test')
 }
+
+
+/** Gửi ngay bản tóm tắt (giống bản tự động hằng ngày). */
+export function sendTestDigest(): Promise<TestNotificationResult> {
+  return request<TestNotificationResult>('POST', '/api/push/test-digest')
+}

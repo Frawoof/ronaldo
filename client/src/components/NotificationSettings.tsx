@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { PushStatus } from '../hooks/usePushNotifications'
 import type { UserSettings } from '../types/settings'
+import { Switch } from './Switch'
 
 
 interface NotificationSettingsProps {
@@ -9,9 +11,10 @@ interface NotificationSettingsProps {
   onEnable: () => void
   onDisable: () => void
   onSendTest: () => void
+  onSendTestDigest: () => void
 
   settings: UserSettings | null
-  onUpdateSettings: (changes: Partial<UserSettings>) => void
+  onUpdateSettings: (changes: Partial<UserSettings>) => Promise<void> | void
 }
 
 
@@ -24,9 +27,6 @@ const statusMessages: Record<PushStatus, string> = {
   off: 'Đang tắt trên thiết bị này.',
   on: 'Đang bật trên thiết bị này.',
 }
-
-const digestHourOptions = Array.from({ length: 24 }, (_, hour) => hour)
-
 
 export function NotificationSettings(props: NotificationSettingsProps) {
   const { pushStatus, isBusy, settings } = props
@@ -78,42 +78,117 @@ export function NotificationSettings(props: NotificationSettingsProps) {
 
 
       {settings && (
-        <div className="mt-2 flex flex-col gap-2 rounded-lg border border-slate-200 p-3 dark:border-night-700">
-          <label className="flex min-h-11 items-center justify-between gap-3">
-            <span>
-              <span className="block font-medium">Tóm tắt buổi sáng</span>
-              <span className="block text-sm text-slate-500 dark:text-slate-400">
-                "Hôm nay có 2 deadline, tuần này có 5"
-              </span>
-            </span>
-
-            <input
-              type="checkbox"
-              checked={settings.dailyDigestEnabled}
-              onChange={(event) => props.onUpdateSettings({ dailyDigestEnabled: event.target.checked })}
-              className="size-6 accent-gold"
-            />
-          </label>
-
-          {settings.dailyDigestEnabled && (
-            <label className="flex min-h-11 items-center justify-between gap-3">
-              <span className="text-sm text-slate-600 dark:text-slate-300">Gửi lúc</span>
-
-              <select
-                value={settings.dailyDigestHour}
-                onChange={(event) => props.onUpdateSettings({ dailyDigestHour: Number(event.target.value) })}
-                className="h-10 rounded-lg border border-slate-300 bg-white px-2 dark:border-night-700 dark:bg-night-950"
-              >
-                {digestHourOptions.map((hour) => (
-                  <option key={hour} value={hour}>
-                    {String(hour).padStart(2, '0')}:00
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
+        <DigestSettings
+          settings={settings}
+          canSendTest={pushStatus === 'on'}
+          onSave={props.onUpdateSettings}
+          onSendTest={props.onSendTestDigest}
+        />
       )}
     </section>
+  )
+}
+
+
+// ---------- Tóm tắt hằng ngày ----------
+
+interface DigestSettingsProps {
+  settings: UserSettings
+  canSendTest: boolean
+  onSave: (changes: Partial<UserSettings>) => Promise<void> | void
+  onSendTest: () => void
+}
+
+
+/** "07:05" ↔ giờ + phút */
+function toTimeText(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+
+/**
+ * Chỉnh rồi bấm "Lưu" mới gửi lên server (không lưu ngay mỗi lần đổi).
+ */
+function DigestSettings({ settings, canSendTest, onSave, onSendTest }: DigestSettingsProps) {
+  const savedTime = toTimeText(settings.dailyDigestHour, settings.dailyDigestMinute)
+
+  const [isEnabled, setIsEnabled] = useState(settings.dailyDigestEnabled)
+  const [timeText, setTimeText] = useState(savedTime)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
+
+  const hasChanges = isEnabled !== settings.dailyDigestEnabled || timeText !== savedTime
+
+
+  const save = async () => {
+    const [hour, minute] = timeText.split(':').map(Number)
+
+    setStatus('saving')
+    await onSave({ dailyDigestEnabled: isEnabled, dailyDigestHour: hour, dailyDigestMinute: minute })
+    setStatus('saved')
+  }
+
+
+  return (
+    <div className="mt-2 flex flex-col gap-3 rounded-xl border border-slate-200 bg-gradient-to-br from-gold/10 to-orange-400/5 p-4 dark:border-night-700">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <span>
+          <span className="block font-medium">Tóm tắt hằng ngày</span>
+          <span className="block text-sm text-slate-500 dark:text-slate-400">"Hôm nay có 2 deadline, tuần này có 5"</span>
+        </span>
+
+        <Switch
+          checked={isEnabled}
+          onChange={(value) => {
+            setIsEnabled(value)
+            setStatus('idle')
+          }}
+          label="Bật tóm tắt hằng ngày"
+        />
+      </div>
+
+      {isEnabled && (
+        <label className="flex min-h-11 items-center justify-between gap-3">
+          <span className="text-sm text-slate-600 dark:text-slate-300">Gửi lúc (giờ : phút)</span>
+
+          <input
+            type="time"
+            value={timeText}
+            step={60}
+            onChange={(event) => {
+              if (event.target.value) {
+                setTimeText(event.target.value)
+                setStatus('idle')
+              }
+            }}
+            className="h-10 rounded-lg border border-slate-300 bg-white px-3 font-semibold tabular-nums dark:border-night-700 dark:bg-night-950"
+          />
+        </label>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={!hasChanges || status === 'saving'}
+          className="h-10 rounded-lg bg-gold px-4 text-sm font-semibold text-night-950 transition-opacity disabled:opacity-40"
+        >
+          {status === 'saving' ? 'Đang lưu...' : 'Lưu'}
+        </button>
+
+        {canSendTest && (
+          <button
+            type="button"
+            onClick={onSendTest}
+            className="h-10 rounded-lg px-4 text-sm font-medium ring-1 ring-slate-300 hover:bg-slate-100 dark:ring-night-700 dark:hover:bg-night-800"
+          >
+            Gửi thử tóm tắt
+          </button>
+        )}
+
+        {status === 'saved' && !hasChanges && (
+          <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Đã lưu ✓</span>
+        )}
+      </div>
+    </div>
   )
 }

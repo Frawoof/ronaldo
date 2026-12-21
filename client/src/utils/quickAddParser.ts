@@ -5,7 +5,7 @@
 // Cách làm: chuyển câu sang dạng không dấu, chữ thường (giữ nguyên độ dài để vị trí
 // từng ký tự khớp với câu gốc), dò từng mẫu. Phần nào đã nhận ra thì cắt khỏi tên.
 
-import type { Priority, Recurrence } from '../types/deadline'
+import type { DeadlineKind, Priority, Recurrence } from '../types/deadline'
 import type { Tag } from '../types/tag'
 
 
@@ -16,6 +16,7 @@ export interface QuickAddResult {
   dueAt: Date | null
 
   priority: Priority
+  kind: DeadlineKind
   tagId: string | null
   recurrence: Recurrence
 
@@ -47,6 +48,9 @@ const defaultHourByPeriod: Record<string, number> = {
 
 /** Từ nối thường đứng trước ngày giờ, bỏ đi nếu bị bỏ lơ lửng ở đầu/cuối tên */
 const connectorWords = ['vao luc', 'han chot', 'toi da', 'luc', 'vao', 'truoc', 'han', 'deadline', 'ngay', 'cho', 'nop truoc', 'link', 'tai', 'o']
+
+/** Từ khóa cho biết đây là bài kiểm tra / thi */
+const examPattern = /(?<![\p{L}\p{N}])(?:kiem tra|thi|kt|giua ky|cuoi ky|quiz|test|van dap)(?![\p{L}\p{N}])/u
 
 const endOfDayHour = 23
 const endOfDayMinute = 59
@@ -183,6 +187,8 @@ export function parseQuickAdd(input: string, now: Date, tags: Tag[]): QuickAddRe
     weekday = readWeekday(everyWeekday.groups)
   } else if (scanner.take(`${wordStart}(?:hang|moi)\\s+tuan${wordEnd}`)) {
     recurrence = 'weekly'
+  } else if (scanner.take(`${wordStart}(?:hang|moi)\\s+ngay${wordEnd}`)) {
+    recurrence = 'daily'
   }
 
   if (scanner.take(`${wordStart}(?:hang|moi)\\s+thang${wordEnd}`)) {
@@ -289,12 +295,17 @@ export function parseQuickAdd(input: string, now: Date, tags: Tag[]): QuickAddRe
   }
 
 
+  // Bài kiểm tra: chỉ nhận ra, KHÔNG cắt chữ khỏi tên ("Thi giữa kỳ" vẫn giữ nguyên)
+  const kind: DeadlineKind = examPattern.test(toSearchable(input)) ? 'exam' : 'assignment'
+
+
   const dueAt = resolveDueAt({ now, explicitDate, dayOffset, weekday, isNextWeek, hour, minute })
 
   return {
     title: cleanTitle(scanner.remainingText()),
     dueAt,
     priority,
+    kind,
     tagId,
     recurrence,
     link,

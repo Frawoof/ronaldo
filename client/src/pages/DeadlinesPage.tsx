@@ -13,6 +13,7 @@ import { QuickAddBar } from '../components/QuickAddBar'
 import { SettingsDialog } from '../components/SettingsDialog'
 import { ShareDialog } from '../components/ShareDialog'
 import { SiuuuCelebration } from '../components/SiuuuCelebration'
+import { SortSelect } from '../components/SortSelect'
 import { StatsView } from '../components/StatsView'
 import { TagFilterBar } from '../components/TagFilterBar'
 import { UndoToast } from '../components/UndoToast'
@@ -27,9 +28,9 @@ import { useSettings } from '../hooks/useSettings'
 import { useSharedDeadlines } from '../hooks/useSharedDeadlines'
 import { useTags } from '../hooks/useTags'
 import type { Theme } from '../hooks/useTheme'
-import type { Deadline, DeadlineView, SaveDeadlineInput } from '../types/deadline'
+import type { Deadline, DeadlineView, SaveDeadlineInput, SortMode } from '../types/deadline'
 import type { CurrentUser } from '../types/user'
-import { countDueToday, filterDeadlines } from '../utils/deadlineFilters'
+import { countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
 import { playSiuuu, setCustomSoundUrl } from '../utils/siuuuSound'
 import { viewLabels } from '../utils/viewLabels'
@@ -41,6 +42,18 @@ interface DeadlinesPageProps {
   onToggleTheme: () => void
   onSignOut: (everywhere: boolean) => void
   onUnauthorized: () => void
+}
+
+
+const sortStorageKey = 'ronaldo.sortMode'
+
+const sortModes: SortMode[] = ['due', 'priority', 'newest', 'title']
+
+
+function readSavedSortMode(): SortMode {
+  const saved = localStorage.getItem(sortStorageKey) as SortMode | null
+
+  return saved && sortModes.includes(saved) ? saved : 'due'
 }
 
 
@@ -61,7 +74,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const settingsStore = useSettings()
   const shared = useSharedDeadlines()
 
-  const [currentView, setCurrentView] = useState<DeadlineView>('today')
+  // Mở app thì vào "Tất cả"
+  const [currentView, setCurrentView] = useState<DeadlineView>('all')
+  const [sortMode, setSortMode] = useState<SortMode>(readSavedSortMode)
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
   const [formState, setFormState] = useState<FormState>({ mode: 'closed' })
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -125,11 +140,19 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
         currentView,
         now,
         activeTagId,
+        sortMode,
       ),
-    [isTrashView, deadlines.trashedDeadlines, ownAndSharedDeadlines, currentView, now, activeTagId],
+    [isTrashView, deadlines.trashedDeadlines, ownAndSharedDeadlines, currentView, now, activeTagId, sortMode],
   )
 
-  const todayCount = countDueToday(ownAndSharedDeadlines, now)
+  // Số nhỏ trên từng mục menu
+  const navCounts = countPerView(ownAndSharedDeadlines, deadlines.trashedDeadlines.length, now)
+
+
+  const changeSortMode = (mode: SortMode) => {
+    setSortMode(mode)
+    localStorage.setItem(sortStorageKey, mode)
+  }
 
 
   // ---------- Nội dung chia sẻ từ app khác ----------
@@ -151,10 +174,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   const { loadTrash } = deadlines
 
+  // Tải thùng rác ngay từ đầu để có số đếm trên menu; vào tab Thùng rác thì tải lại
   useEffect(() => {
-    if (isTrashView) {
-      void loadTrash()
-    }
+    void loadTrash()
   }, [isTrashView, loadTrash])
 
 
@@ -300,7 +322,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
     <div className="min-h-dvh">
       <FloatingLogo onClick={() => setCurrentView('today')} />
 
-      <FloatingNav currentView={currentView} onChangeView={setCurrentView} todayCount={todayCount} />
+      <FloatingNav currentView={currentView} onChangeView={setCurrentView} counts={navCounts} />
 
 
       {/* Chừa chỗ bên trái cho menu nổi trên máy tính */}
@@ -334,7 +356,18 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
             )}
 
             {!isStatsView && (
-              <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
+              // Điện thoại: ô sắp xếp nằm hàng riêng phía trên, để hàng tag có đủ chỗ
+              <div className="mb-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:gap-3">
+                <div className="min-w-0 flex-1">
+                  <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
+                </div>
+
+                {!isTrashView && (
+                  <div className="self-end sm:self-auto">
+                    <SortSelect value={sortMode} onChange={changeSortMode} />
+                  </div>
+                )}
+              </div>
             )}
 
             {isStatsView ? null : deadlines.isLoading ? (
@@ -407,8 +440,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
             onEnable: () => void push.enable(),
             onDisable: () => void push.disable(),
             onSendTest: () => void push.sendTest(),
+            onSendTestDigest: () => void push.sendTest('digest'),
             settings: settingsStore.settings,
-            onUpdateSettings: (changes) => void settingsStore.updateSettings(changes),
+            onUpdateSettings: (changes) => settingsStore.updateSettings(changes),
           }}
           tagManagerProps={{
             tags: tagStore.tags,

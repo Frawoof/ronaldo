@@ -202,10 +202,20 @@ Thông báo khi app đóng thì trình duyệt luôn dùng tiếng mặc định
 Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang web → Âm thanh.
 
 
+## Loại deadline, sắp xếp, tóm tắt hằng ngày
+
+- Mỗi deadline là **Bài nộp** (bài tập, báo cáo, bài nhóm...) hoặc **Kiểm tra** (lịch kiểm tra / thi).
+  Tab "Kiểm tra" chỉ hiện bài kiểm tra chưa xong. Gõ nhanh có chữ "thi", "kiểm tra", "giữa kỳ"... tự chọn loại Kiểm tra.
+- Số nhỏ trên mỗi mục menu = số việc chưa xong trong mục đó.
+- Sắp xếp: Gần hạn nhất · Quan trọng nhất (rồi gần hạn) · Mới thêm · Tên A → Z. Lựa chọn được nhớ trên máy.
+- Lặp lại: hằng ngày / hằng tuần / hằng tháng.
+- Tóm tắt hằng ngày chọn được giờ và phút, bấm **Lưu** mới áp dụng; **Gửi thử tóm tắt** để xem ngay.
+
+
 ## Gõ nhanh và nhận chia sẻ từ app khác
 
 Ô gõ nhanh hiểu: `hôm nay`, `mai`, `mốt`, `thứ 2`–`CN`, `thứ 6 tuần sau`, `25/12`, `ngày 25`, `9h`, `9h30`, `21:00`,
-`9 giờ tối`, `tối nay`, `sáng mai`, `gấp` / `!` (ưu tiên cao), `#tên-tag`, `mỗi tuần`, `hằng tháng`, `mỗi thứ 2`. Gõ không dấu cũng được.
+`9 giờ tối`, `tối nay`, `sáng mai`, `gấp` / `!` (ưu tiên cao), `#tên-tag`, `hằng ngày`, `mỗi tuần`, `hằng tháng`, `mỗi thứ 2`, link `https://...`. Gõ không dấu cũng được.
 
 Trên Android, sau khi cài app ra màn hình chính, "Ronaldo" xuất hiện trong bảng Chia sẻ của Zalo, Messenger, Chrome...
 Chọn vào là mở form với nội dung đã điền sẵn. iPhone chưa hỗ trợ tính năng này của web app.

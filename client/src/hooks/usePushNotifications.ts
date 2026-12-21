@@ -110,11 +110,15 @@ export function usePushNotifications() {
   }
 
 
-  const sendTest = async () => {
+  const sendTest = (kind: 'notification' | 'digest' = 'notification') => sendTestOf(kind)
+
+
+  const sendTestOf = async (kind: 'notification' | 'digest') => {
     setErrorMessage(null)
 
     try {
-      const { deliveredCount, failures } = await pushApi.sendTestNotification()
+      const send = kind === 'digest' ? pushApi.sendTestDigest : pushApi.sendTestNotification
+      const { deliveredCount, failures } = await send()
 
       if (deliveredCount === 0) {
         const reason = failures.length > 0 ? ` Lý do: ${failures.join(' | ')}` : ''

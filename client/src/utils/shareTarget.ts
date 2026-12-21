@@ -96,6 +96,7 @@ export function buildDraftFromShare(share: IncomingShare, now: Date, tags: Tag[]
     note: isLongMessage ? combinedText.slice(0, 4000) : null,
     link,
     priority: parsedAll.priority,
+    kind: parsedAll.kind,
     tagId: parsedAll.tagId,
     recurrence: parsedAll.recurrence,
     reminderOffsetsMinutes: defaultReminderOffsets,

@@ -1,4 +1,4 @@
-import type { Priority, Recurrence } from '../types/deadline'
+import type { DeadlineKind, Priority, Recurrence, SortMode } from '../types/deadline'
 
 
 export const priorityOptions: { value: Priority; label: string }[] = [
@@ -8,10 +8,25 @@ export const priorityOptions: { value: Priority; label: string }[] = [
 ]
 
 
+export const kindOptions: { value: DeadlineKind; label: string }[] = [
+  { value: 'assignment', label: '📄 Bài nộp' },
+  { value: 'exam', label: '📝 Kiểm tra' },
+]
+
+
 export const recurrenceOptions: { value: Recurrence; label: string }[] = [
   { value: 'none', label: 'Không lặp' },
+  { value: 'daily', label: 'Hằng ngày' },
   { value: 'weekly', label: 'Hằng tuần' },
   { value: 'monthly', label: 'Hằng tháng' },
+]
+
+
+export const sortOptions: { value: SortMode; label: string }[] = [
+  { value: 'due', label: 'Gần hạn nhất' },
+  { value: 'priority', label: 'Quan trọng nhất' },
+  { value: 'newest', label: 'Mới thêm' },
+  { value: 'title', label: 'Tên A → Z' },
 ]
 
 

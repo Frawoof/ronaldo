@@ -45,18 +45,24 @@ export function StatsView({ deadlines, now }: StatsViewProps) {
           label="Hiệu suất ghi bàn"
           value={`${stats.winRate}%`}
           detail={`${stats.winCount}/${stats.matchCount} deadline đúng hạn`}
-          isHighlighted
+          color="#e8b931"
         />
 
-        <StatTile label="Chuỗi thắng" value={`🔥 ${stats.currentStreak}`} detail={`Kỷ lục: ${stats.bestStreak}`} />
+        <StatTile
+          label="Chuỗi thắng"
+          value={`🔥 ${stats.currentStreak}`}
+          detail={`Kỷ lục: ${stats.bestStreak}`}
+          color="#f97316"
+        />
 
         <StatTile
           label="Trễ hạn"
           value={String(stats.lateCompletedCount + stats.overdueOpenCount)}
           detail={`${stats.overdueOpenCount} đang quá hạn chưa xong`}
+          color="#f43f5e"
         />
 
-        <StatTile label="Quả bóng vàng" value={`🏆 ${goldenBallCount}`} detail="trong 6 tháng gần nhất" />
+        <StatTile label="Quả bóng vàng" value={`🏆 ${goldenBallCount}`} detail="trong 6 tháng gần nhất" color="#8b5cf6" />
       </div>
 
 
@@ -120,18 +126,17 @@ interface StatTileProps {
   label: string
   value: string
   detail: string
-  isHighlighted?: boolean
+
+  /** Màu riêng của ô: viền và nền nhạt */
+  color: string
 }
 
 
-function StatTile({ label, value, detail, isHighlighted = false }: StatTileProps) {
+function StatTile({ label, value, detail, color }: StatTileProps) {
   return (
     <div
-      className={`rounded-xl border p-4 ${
-        isHighlighted
-          ? 'border-gold/60 bg-gold/10'
-          : 'border-slate-200 bg-white dark:border-night-800 dark:bg-night-900'
-      }`}
+      className="card-enter rounded-2xl border p-4"
+      style={{ borderColor: `${color}66`, background: `linear-gradient(135deg, ${color}26, ${color}08)` }}
     >
       <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
       <p className="mt-1 text-3xl font-bold tabular-nums">{value}</p>

@@ -3,7 +3,10 @@
 
 export type Priority = 'low' | 'normal' | 'high'
 
-export type Recurrence = 'none' | 'weekly' | 'monthly'
+export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly'
+
+/** Bài phải nộp (bài tập, báo cáo, bài nhóm...) hoặc lịch kiểm tra / thi */
+export type DeadlineKind = 'assignment' | 'exam'
 
 
 export interface ChecklistItem {
@@ -20,6 +23,7 @@ export interface Deadline {
   note: string | null
   link: string | null
   priority: Priority
+  kind: DeadlineKind
   tagId: string | null
   recurrence: Recurrence
   reminderOffsetsMinutes: number[]
@@ -37,6 +41,7 @@ export interface SaveDeadlineInput {
   note: string | null
   link: string | null
   priority: Priority
+  kind: DeadlineKind
   tagId: string | null
   recurrence: Recurrence
   reminderOffsetsMinutes: number[]
@@ -54,7 +59,11 @@ export interface CompleteDeadlineResult {
 
 
 /** Các tab xem danh sách. */
-export type DeadlineView = 'today' | 'week' | 'all' | 'trash' | 'stats'
+export type DeadlineView = 'all' | 'exams' | 'today' | 'week' | 'stats' | 'trash'
+
+
+/** Cách sắp xếp danh sách */
+export type SortMode = 'due' | 'priority' | 'newest' | 'title'
 
 
 /** Mức độ gấp, dùng để tô màu thẻ deadline. */

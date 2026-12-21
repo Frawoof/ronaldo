@@ -23,7 +23,10 @@ export function AppHeader({ title, user, theme, onToggleTheme, onOpenSettings, o
     >
       {/* Chừa chỗ bên trái cho logo nổi (FloatingLogo) */}
       <div className="flex h-16 items-center gap-2 pl-16 pr-3 lg:h-20 lg:pl-0 lg:pr-6">
-        <h1 key={title} className="card-enter flex-1 truncate text-xl font-bold lg:text-2xl">
+        <h1
+          key={title}
+          className="card-enter flex-1 truncate bg-gradient-to-r from-gold via-orange-400 to-rose-400 bg-clip-text text-xl font-black text-transparent lg:text-3xl"
+        >
           {title}
         </h1>
 

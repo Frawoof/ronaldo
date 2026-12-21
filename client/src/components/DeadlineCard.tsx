@@ -55,7 +55,8 @@ export function DeadlineCard(props: DeadlineCardProps) {
 
   const isHighPriority = deadline.priority === 'high' && !isDone
   const recurrenceLabel = recurrenceOptions.find((option) => option.value === deadline.recurrence)?.label
-  const hasMeta = tag !== null || isHighPriority || deadline.recurrence !== 'none' || isShared
+  const isExam = deadline.kind === 'exam'
+  const hasMeta = tag !== null || isHighPriority || deadline.recurrence !== 'none' || isShared || isExam
 
 
   // Bấm chỗ trống trên thẻ → mở chi tiết; bấm vào nút / link bên trong thì để nút đó tự xử lý
@@ -87,6 +88,12 @@ export function DeadlineCard(props: DeadlineCardProps) {
       <div className="min-w-0 flex-1">
         {hasMeta && (
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            {isExam && (
+              <span className="inline-flex items-center rounded-full bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                📝 Kiểm tra
+              </span>
+            )}
+
             {isShared && (
               <span className="inline-flex items-center rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
                 Từ {sharedBy}

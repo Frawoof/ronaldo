@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDraggable } from '../hooks/useDraggable'
+import { frameSize, readVideoSize, videoSizeChangedEvent } from '../utils/videoSize'
 import { CloseIcon, VideoIcon, VolumeOffIcon, VolumeOnIcon } from './icons'
 
 
@@ -28,8 +29,19 @@ export function FloatingMedia() {
 
   const videoRef = useRef<HTMLVideoElement>(null)
 
-  const width = isSmallScreen() ? 112 : 176
-  const height = Math.round((width * 16) / 9)
+  // Tỉ lệ rộng/cao thật của video, đọc khi video tải xong (mặc định dọc 9:16)
+  const [aspectRatio, setAspectRatio] = useState(9 / 16)
+  const [videoSize, setVideoSize] = useState(readVideoSize)
+
+  useEffect(() => {
+    const updateSize = () => setVideoSize(readVideoSize())
+
+    window.addEventListener(videoSizeChangedEvent, updateSize)
+
+    return () => window.removeEventListener(videoSizeChangedEvent, updateSize)
+  }, [])
+
+  const { width, height } = frameSize(videoSize, aspectRatio, isSmallScreen())
 
   // Mặc định: máy tính để bên phải (chỗ trống, không đè menu), điện thoại để góc trái trên thanh menu
   const defaultPosition = isSmallScreen() ? { xRatio: 0, yRatio: 0.68 } : { xRatio: 1, yRatio: 0.3 }
@@ -117,8 +129,13 @@ export function FloatingMedia() {
             loop
             playsInline
             preload="metadata"
+            onLoadedMetadata={(event) => {
+              const video = event.currentTarget
+              if (video.videoWidth && video.videoHeight) setAspectRatio(video.videoWidth / video.videoHeight)
+            }}
             onError={() => !customVideo.url && setDefaultIndex((index) => index + 1)}
-            className="pointer-events-none block aspect-[9/16] w-full object-cover"
+            className="pointer-events-none block w-full object-cover"
+            style={{ height }}
           />
         ) : (
           <img
@@ -126,8 +143,13 @@ export function FloatingMedia() {
             src={source.url}
             alt=""
             draggable={false}
+            onLoad={(event) => {
+              const image = event.currentTarget
+              if (image.naturalWidth && image.naturalHeight) setAspectRatio(image.naturalWidth / image.naturalHeight)
+            }}
             onError={() => !customVideo.url && setDefaultIndex((index) => index + 1)}
-            className="pointer-events-none block aspect-[9/16] w-full object-cover"
+            className="pointer-events-none block w-full object-cover"
+            style={{ height }}
           />
         )}
 
