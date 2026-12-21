@@ -119,7 +119,8 @@ export function useDeadlines(onUnauthorized: () => void) {
    * Đánh dấu xong / chưa xong.
    * Deadline lặp lại: đánh dấu xong thì backend trả về luôn kỳ tiếp theo, thêm vào danh sách.
    */
-  const toggleDone = async (deadline: Deadline) => {
+  /** Trả về true nếu vừa đánh dấu xong (để chạy hiệu ứng ăn mừng). */
+  const toggleDone = async (deadline: Deadline): Promise<boolean> => {
     if (deadline.completedAt) {
       const reopened = await runSafely(() => deadlinesApi.reopenDeadline(deadline.id))
 
@@ -127,7 +128,7 @@ export function useDeadlines(onUnauthorized: () => void) {
         replaceActive(reopened)
       }
 
-      return
+      return false
     }
 
     const result = await runSafely(() => deadlinesApi.completeDeadline(deadline.id))
@@ -139,6 +140,8 @@ export function useDeadlines(onUnauthorized: () => void) {
         addActive(result.nextOccurrence)
       }
     }
+
+    return result !== undefined
   }
 
 

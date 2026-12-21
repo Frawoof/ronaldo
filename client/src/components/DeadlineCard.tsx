@@ -4,7 +4,7 @@ import type { Tag } from '../types/tag'
 import { formatCountdown, formatDueDate, getUrgency } from '../utils/dateUtils'
 import { recurrenceOptions } from '../utils/deadlineOptions'
 import { ChecklistView } from './ChecklistView'
-import { CheckIcon, FlagIcon, LinkIcon, PencilIcon, RepeatIcon, RestoreIcon, TrashIcon } from './icons'
+import { CheckIcon, CloseIcon, FlagIcon, LinkIcon, PencilIcon, RepeatIcon, RestoreIcon, TrashIcon } from './icons'
 import { TagBadge } from './TagBadge'
 
 
@@ -23,17 +23,24 @@ interface DeadlineCardProps {
   tag: Tag | null
   now: Date
   isInTrash: boolean
+
+  /** Có giá trị = deadline người khác chia sẻ cho mình (chỉ xem), là tên người đó */
+  sharedBy: string | null
+
   onToggleDone: (deadline: Deadline) => void
   onToggleChecklistItem: (deadline: Deadline, itemId: string) => void
   onEdit: (deadline: Deadline) => void
   onMoveToTrash: (deadline: Deadline) => void
   onRestore: (deadline: Deadline) => void
   onDeletePermanently: (deadline: Deadline) => void
+  onLeaveShared: (deadline: Deadline) => void
 }
 
 
 export function DeadlineCard(props: DeadlineCardProps) {
-  const { deadline, tag, now, isInTrash } = props
+  const { deadline, tag, now, isInTrash, sharedBy } = props
+
+  const isShared = sharedBy !== null
 
   const dueAt = new Date(deadline.dueAt)
   const urgency = getUrgency(deadline, now)
@@ -44,7 +51,7 @@ export function DeadlineCard(props: DeadlineCardProps) {
 
   const isHighPriority = deadline.priority === 'high' && !isDone
   const recurrenceLabel = recurrenceOptions.find((option) => option.value === deadline.recurrence)?.label
-  const hasMeta = tag !== null || isHighPriority || deadline.recurrence !== 'none'
+  const hasMeta = tag !== null || isHighPriority || deadline.recurrence !== 'none' || isShared
 
 
   return (
@@ -54,9 +61,10 @@ export function DeadlineCard(props: DeadlineCardProps) {
       {!isInTrash && (
         <button
           type="button"
+          disabled={isShared}
           onClick={() => props.onToggleDone(deadline)}
           className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-2 ${isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500 dark:border-night-700'}`}
-          aria-label={isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong'}
+          aria-label={isShared ? (isDone ? 'Đã xong' : 'Chưa xong') : isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong'}
         >
           <CheckIcon width={16} height={16} strokeWidth={3} />
         </button>
@@ -66,6 +74,12 @@ export function DeadlineCard(props: DeadlineCardProps) {
       <div className="min-w-0 flex-1">
         {hasMeta && (
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            {isShared && (
+              <span className="inline-flex items-center rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
+                Từ {sharedBy}
+              </span>
+            )}
+
             {isHighPriority && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
                 <FlagIcon width={14} height={14} />
@@ -98,7 +112,7 @@ export function DeadlineCard(props: DeadlineCardProps) {
 
         <ChecklistView
           items={deadline.checklist}
-          isReadOnly={isInTrash}
+          isReadOnly={isInTrash || isShared}
           onToggleItem={(itemId) => props.onToggleChecklistItem(deadline, itemId)}
         />
 
@@ -123,7 +137,11 @@ export function DeadlineCard(props: DeadlineCardProps) {
 
 
       <div className="flex shrink-0 gap-1">
-        {isInTrash ? (
+        {isShared ? (
+          <IconButton label="Bỏ theo dõi" onClick={() => props.onLeaveShared(deadline)}>
+            <CloseIcon />
+          </IconButton>
+        ) : isInTrash ? (
           <>
             <IconButton label="Khôi phục" onClick={() => props.onRestore(deadline)}>
               <RestoreIcon />

@@ -71,6 +71,8 @@ app.MapGet("/health", () => Results.Ok("ok")).AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapDeadlineEndpoints().NotifyChanges("deadlines");
 app.MapTagEndpoints().NotifyChanges("tags");
+app.MapShareEndpoints().NotifyChanges("deadlines");
+app.MapSharedWithMeEndpoints();
 app.MapSettingsEndpoints();
 app.MapPushEndpoints();
 app.MapEventEndpoints();

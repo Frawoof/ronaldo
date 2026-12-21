@@ -41,6 +41,13 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#0b0f14',
         theme_color: '#0b0f14',
+        // Hiện "Ronaldo" trong bảng Chia sẻ của điện thoại (Android, app đã cài)
+        share_target: {
+          action: '/share',
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
+
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
 
+    public DbSet<DeadlineShare> DeadlineShares => Set<DeadlineShare>();
+
     /// <summary>
     /// Khóa mã hóa cookie. Lưu trong DB để Render khởi động lại
     /// thì người dùng không bị đăng xuất hết.
@@ -122,6 +124,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
             // Lọc theo chủ của deadline, đồng bộ với bộ lọc của Deadlines
             log.HasQueryFilter(l => l.Deadline!.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<DeadlineShare>(share =>
+        {
+            share.HasKey(s => new { s.DeadlineId, s.SharedWithUserId });
+
+            share.HasIndex(s => s.SharedWithUserId);
+
+            share.HasOne(s => s.Deadline)
+                .WithMany()
+                .HasForeignKey(s => s.DeadlineId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            share.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(s => s.SharedWithUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Mặc định chỉ CHỦ deadline thấy các lượt chia sẻ của nó.
+            // Phía người được chia sẻ đọc qua Data/SharedDeadlineQueries.cs.
+            share.HasQueryFilter(s => s.Deadline!.UserId == currentUserId);
         });
     }
 }

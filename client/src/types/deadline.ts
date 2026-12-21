@@ -54,7 +54,7 @@ export interface CompleteDeadlineResult {
 
 
 /** Các tab xem danh sách. */
-export type DeadlineView = 'today' | 'week' | 'all' | 'trash'
+export type DeadlineView = 'today' | 'week' | 'all' | 'trash' | 'stats'
 
 
 /** Mức độ gấp, dùng để tô màu thẻ deadline. */

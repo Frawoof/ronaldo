@@ -16,9 +16,9 @@ ronaldo/
 │   ├── Program.cs              Đăng ký service + thứ tự middleware
 │   ├── Auth/                   Đăng nhập Google, cookie, đăng xuất mọi thiết bị
 │   ├── Data/                   DbContext (lọc dữ liệu theo user), kết nối DB
-│   ├── Models/                 Bảng AppUser, Deadline, Tag, PushDevice, ReminderLog
+│   ├── Models/                 Bảng AppUser, Deadline, Tag, DeadlineShare, PushDevice, ReminderLog
 │   ├── Contracts/              Dữ liệu vào/ra của API + kiểm tra hợp lệ
-│   ├── Endpoints/              Các API: auth, deadlines, tags, settings, push, events
+│   ├── Endpoints/              Các API: auth, deadlines, tags, shares, settings, push, events
 │   ├── Security/               Chống CSRF, header bảo mật, giới hạn tần suất
 │   └── Services/
 │       ├── Push/               Thông báo đẩy: lịch nhắc, nhắc lại sau, tóm tắt buổi sáng
@@ -32,7 +32,7 @@ ronaldo/
 │   ├── hooks/                  State: user, deadline, tag, cài đặt, thông báo, đồng bộ
 │   ├── components/             Thẻ deadline, form, thanh tab, video...
 │   ├── pages/                  Trang đăng nhập, trang danh sách
-│   ├── utils/                  Xử lý ngày giờ, lọc danh sách
+│   ├── utils/                  Ngày giờ, lọc danh sách, gõ nhanh, thống kê, nhận chia sẻ (có *.test.ts)
 │   └── types/                  Kiểu dữ liệu
 │
 ├── tests/Ronaldo.Api.Tests/    Test tự động: chặn xem dữ liệu người khác, CSRF, luồng thêm/xóa
@@ -42,8 +42,11 @@ ronaldo/
 ```
 
 **Quy tắc bảo mật quan trọng nhất** nằm ở `Data/AppDbContext.cs`: mọi truy vấn các bảng `Deadlines`, `Tags`, `PushDevices` tự lọc theo người đang đăng nhập.
-Chỉ các service chạy ngầm trong `Services/` (không có người đăng nhập) được gọi `IgnoreQueryFilters()` và phải tự lọc theo `UserId`.
-Đừng bao giờ gọi `IgnoreQueryFilters()` trong code xử lý request.
+Chỉ hai nơi được gọi `IgnoreQueryFilters()`, và cả hai phải tự lọc theo người dùng:
+- các service chạy ngầm trong `Services/` (không có người đăng nhập), lọc theo `UserId`;
+- `Data/SharedDeadlineQueries.cs` (đọc deadline người khác chia sẻ cho mình), lọc theo `SharedWithUserId`. Chỉ đọc, không sửa.
+
+Ngoài hai chỗ đó, đừng bao giờ gọi `IgnoreQueryFilters()`.
 
 
 ## Chạy trên máy
@@ -111,7 +114,13 @@ Mở **http://localhost:5173**. Vite tự chuyển các request `/api`, `/login`
 
 ## Chạy test
 
-Test dùng PostgreSQL thật: mỗi lần chạy tạo một database tạm rồi xóa đi.
+Frontend (bộ tách câu gõ nhanh, thống kê, nhận chia sẻ):
+
+```bash
+cd client && npm test
+```
+
+Backend: test dùng PostgreSQL thật: mỗi lần chạy tạo một database tạm rồi xóa đi.
 
 ```bash
 RONALDO_TEST_DB="Host=localhost;Username=postgres;Password=matkhau" dotnet test Ronaldo.slnx
@@ -178,6 +187,24 @@ Cần tạo secret `NEON_DATABASE_URL` (Settings → Secrets and variables → A
 
 Khôi phục: `pg_restore --clean --no-owner -d "<chuỗi kết nối>" ronaldo-YYYY-MM-DD.dump`
 
+## Tiếng SIUUU
+
+Đặt file `client/public/media/siuuu.mp3` (nên dưới 200KB), rồi `git add -f` như video.
+App phát tiếng khi đánh dấu xong deadline và khi có thông báo lúc đang mở app; tắt được trong Cài đặt.
+Không có file thì vẫn có hiệu ứng chữ SIUUU, chỉ không có tiếng.
+Thông báo khi app đóng thì trình duyệt luôn dùng tiếng mặc định; riêng Android đổi được trong
+Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang web → Âm thanh.
+
+
+## Gõ nhanh và nhận chia sẻ từ app khác
+
+Ô gõ nhanh hiểu: `hôm nay`, `mai`, `mốt`, `thứ 2`–`CN`, `thứ 6 tuần sau`, `25/12`, `ngày 25`, `9h`, `9h30`, `21:00`,
+`9 giờ tối`, `tối nay`, `sáng mai`, `gấp` / `!` (ưu tiên cao), `#tên-tag`, `mỗi tuần`, `hằng tháng`, `mỗi thứ 2`. Gõ không dấu cũng được.
+
+Trên Android, sau khi cài app ra màn hình chính, "Ronaldo" xuất hiện trong bảng Chia sẻ của Zalo, Messenger, Chrome...
+Chọn vào là mở form với nội dung đã điền sẵn. iPhone chưa hỗ trợ tính năng này của web app.
+
+
 ## Video góc app
 
 Đặt file vào `client/public/media/` với tên `ronaldo.mp4` (ưu tiên, nhẹ) hoặc `ronaldo.gif`. Nên dưới 3MB. App thử MP4 trước, không có thì dùng GIF, không có cả hai thì ẩn khung.
@@ -193,4 +220,5 @@ Thư mục này bị `.gitignore` bỏ qua; muốn file lên bản deploy thì t
 - [x] Cài được như app (PWA), video góc app
 - [x] v2: tag/môn học, ưu tiên, checklist, lặp lại tuần/tháng, thông báo đẩy (nhắc theo mốc, nhắc lại sau, tóm tắt buổi sáng),
       đồng bộ tức thì giữa các thiết bị, xem được khi offline
-- [ ] v3: nhập nhanh một dòng, nhận nội dung từ app khác, chia sẻ, thống kê
+- [x] v3: gõ nhanh một dòng, nhận nội dung từ app khác, chia sẻ deadline (chỉ xem), thống kê kiểu cầu thủ,
+      hiệu ứng + tiếng SIUUU

@@ -155,6 +155,24 @@ namespace Ronaldo.Api.Data.Migrations
                     b.ToTable("Deadlines");
                 });
 
+            modelBuilder.Entity("Ronaldo.Api.Models.DeadlineShare", b =>
+                {
+                    b.Property<Guid>("DeadlineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SharedWithUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("DeadlineId", "SharedWithUserId");
+
+                    b.HasIndex("SharedWithUserId");
+
+                    b.ToTable("DeadlineShares");
+                });
+
             modelBuilder.Entity("Ronaldo.Api.Models.PushDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -278,6 +296,23 @@ namespace Ronaldo.Api.Data.Migrations
                         });
 
                     b.Navigation("Checklist");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.DeadlineShare", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.Deadline", "Deadline")
+                        .WithMany()
+                        .HasForeignKey("DeadlineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("SharedWithUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Deadline");
                 });
 
             modelBuilder.Entity("Ronaldo.Api.Models.PushDevice", b =>

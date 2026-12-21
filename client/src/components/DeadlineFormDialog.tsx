@@ -18,10 +18,16 @@ import { TagPicker } from './TagPicker'
 interface DeadlineFormDialogProps {
   /** null = thêm mới, có giá trị = sửa deadline này. */
   editingDeadline: Deadline | null
+
+  /** Thêm mới với các ô điền sẵn (từ ô gõ nhanh hoặc nội dung chia sẻ từ app khác) */
+  draft?: SaveDeadlineInput | null
   tags: Tag[]
   onCreateTag: (input: SaveTagInput) => Promise<Tag>
   onSubmit: (input: SaveDeadlineInput) => Promise<boolean>
   onClose: () => void
+
+  /** Mở hộp thoại chia sẻ (chỉ có khi đang sửa) */
+  onShare?: (deadline: Deadline) => void
 }
 
 
@@ -40,10 +46,18 @@ interface FormValues {
 type FormErrors = Partial<Record<'title' | 'dueAt' | 'link', string>>
 
 
-export function DeadlineFormDialog({ editingDeadline, tags, onCreateTag, onSubmit, onClose }: DeadlineFormDialogProps) {
+export function DeadlineFormDialog({
+  editingDeadline,
+  draft = null,
+  tags,
+  onCreateTag,
+  onSubmit,
+  onClose,
+  onShare,
+}: DeadlineFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
-  const [values, setValues] = useState<FormValues>(() => getInitialValues(editingDeadline))
+  const [values, setValues] = useState<FormValues>(() => getInitialValues(editingDeadline, draft))
   const [errors, setErrors] = useState<FormErrors>({})
   const [isSaving, setIsSaving] = useState(false)
 
@@ -51,7 +65,7 @@ export function DeadlineFormDialog({ editingDeadline, tags, onCreateTag, onSubmi
 
   // Sửa deadline đã có ghi chú / link / checklist thì mở sẵn phần chi tiết
   const [showDetails] = useState(
-    () => Boolean(editingDeadline?.note || editingDeadline?.link || editingDeadline?.checklist.length),
+    () => Boolean(editingDeadline?.note || editingDeadline?.link || editingDeadline?.checklist.length || draft?.note || draft?.link),
   )
 
 
@@ -230,6 +244,16 @@ export function DeadlineFormDialog({ editingDeadline, tags, onCreateTag, onSubmi
 
 
         <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-night-800">
+          {editingDeadline && onShare && (
+            <button
+              type="button"
+              onClick={() => onShare(editingDeadline)}
+              className="mr-auto h-11 rounded-lg px-4 font-medium text-sky-600 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950"
+            >
+              Chia sẻ
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onClose}
@@ -269,7 +293,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 }
 
 
-function getInitialValues(deadline: Deadline | null): FormValues {
+function getInitialValues(deadline: Deadline | null, draft: SaveDeadlineInput | null): FormValues {
   if (deadline) {
     return {
       title: deadline.title,
@@ -281,6 +305,20 @@ function getInitialValues(deadline: Deadline | null): FormValues {
       recurrence: deadline.recurrence,
       reminderOffsetsMinutes: deadline.reminderOffsetsMinutes,
       checklist: deadline.checklist.map((item) => ({ ...item, key: item.id })),
+    }
+  }
+
+  if (draft) {
+    return {
+      title: draft.title,
+      dueAt: toDateTimeInputValue(new Date(draft.dueAt)),
+      note: draft.note ?? '',
+      link: draft.link ?? '',
+      priority: draft.priority,
+      tagId: draft.tagId,
+      recurrence: draft.recurrence,
+      reminderOffsetsMinutes: draft.reminderOffsetsMinutes,
+      checklist: [],
     }
   }
 

@@ -5,8 +5,12 @@ import { DeadlineFormDialog } from '../components/DeadlineFormDialog'
 import { DeadlineList } from '../components/DeadlineList'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { OfflineBanner } from '../components/OfflineBanner'
+import { QuickAddBar } from '../components/QuickAddBar'
 import { RonaldoVideo } from '../components/RonaldoVideo'
 import { SettingsDialog } from '../components/SettingsDialog'
+import { ShareDialog } from '../components/ShareDialog'
+import { SiuuuCelebration } from '../components/SiuuuCelebration'
+import { StatsView } from '../components/StatsView'
 import { TagFilterBar } from '../components/TagFilterBar'
 import { UndoToast } from '../components/UndoToast'
 import { ViewTabs } from '../components/ViewTabs'
@@ -14,13 +18,17 @@ import { useDeadlines } from '../hooks/useDeadlines'
 import { useNow } from '../hooks/useNow'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { usePushNotifications } from '../hooks/usePushNotifications'
+import { usePushReceivedListener } from '../hooks/usePushReceivedListener'
 import { useRealtimeSync } from '../hooks/useRealtimeSync'
 import { useSettings } from '../hooks/useSettings'
+import { useSharedDeadlines } from '../hooks/useSharedDeadlines'
 import { useTags } from '../hooks/useTags'
 import type { Theme } from '../hooks/useTheme'
 import type { Deadline, DeadlineView, SaveDeadlineInput } from '../types/deadline'
 import type { CurrentUser } from '../types/user'
 import { countDueToday, filterDeadlines } from '../utils/deadlineFilters'
+import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
+import { playSiuuu } from '../utils/siuuuSound'
 import { viewLabels } from '../utils/viewLabels'
 
 
@@ -34,7 +42,10 @@ interface DeadlinesPageProps {
 
 
 /** Trạng thái hộp thoại: đóng, thêm mới, hoặc sửa một deadline. */
-type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; deadline: Deadline }
+type FormState =
+  | { mode: 'closed' }
+  | { mode: 'create'; draft?: SaveDeadlineInput }
+  | { mode: 'edit'; deadline: Deadline }
 
 
 export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnauthorized }: DeadlinesPageProps) {
@@ -45,12 +56,15 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const tagStore = useTags()
   const push = usePushNotifications()
   const settingsStore = useSettings()
+  const shared = useSharedDeadlines()
 
   const [currentView, setCurrentView] = useState<DeadlineView>('today')
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
   const [formState, setFormState] = useState<FormState>({ mode: 'closed' })
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [lastTrashed, setLastTrashed] = useState<Deadline | null>(null)
+  const [celebrationId, setCelebrationId] = useState<number | null>(null)
+  const [sharingDeadline, setSharingDeadline] = useState<Deadline | null>(null)
 
 
   // ---------- Đồng bộ với thiết bị khác ----------
@@ -64,28 +78,61 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       }
     },
     onTagsChanged: () => void tagStore.reloadTags(),
+    onSharedChanged: () => void shared.reloadShared(),
+  })
+
+
+  // Có thông báo tới trong lúc đang mở app → SIUUU + tải lại cho chắc
+  usePushReceivedListener(() => {
+    if (document.visibilityState === 'visible') {
+      playSiuuu()
+    }
+
+    void deadlines.reloadActive()
   })
 
 
   // ---------- Dữ liệu hiển thị ----------
 
   const isTrashView = currentView === 'trash'
+  const isStatsView = currentView === 'stats'
 
   // Tag đang lọc bị xóa (ở thiết bị khác) thì bỏ lọc
   const activeTagId = tagStore.findTag(selectedTagId) ? selectedTagId : null
 
+  // Deadline người khác chia sẻ hiện chung với deadline của mình (trừ thùng rác)
+  const ownAndSharedDeadlines = useMemo(
+    () => [...deadlines.activeDeadlines, ...shared.sharedDeadlines.map((item) => item.deadline)],
+    [deadlines.activeDeadlines, shared.sharedDeadlines],
+  )
+
   const visibleDeadlines = useMemo(
     () =>
       filterDeadlines(
-        isTrashView ? deadlines.trashedDeadlines : deadlines.activeDeadlines,
+        isTrashView ? deadlines.trashedDeadlines : ownAndSharedDeadlines,
         currentView,
         now,
         activeTagId,
       ),
-    [isTrashView, deadlines.trashedDeadlines, deadlines.activeDeadlines, currentView, now, activeTagId],
+    [isTrashView, deadlines.trashedDeadlines, ownAndSharedDeadlines, currentView, now, activeTagId],
   )
 
-  const todayCount = countDueToday(deadlines.activeDeadlines, now)
+  const todayCount = countDueToday(ownAndSharedDeadlines, now)
+
+
+  // ---------- Nội dung chia sẻ từ app khác ----------
+
+  // Mở app từ bảng Chia sẻ → mở form với nội dung đã điền sẵn, đúng một lần
+  const { tags } = tagStore
+
+  useEffect(() => {
+    const pendingShare = readPendingShare()
+
+    if (pendingShare) {
+      clearPendingShare()
+      setFormState({ mode: 'create', draft: buildDraftFromShare(pendingShare, new Date(), tags) })
+    }
+  }, [tags])
 
 
   // ---------- Đổi tab ----------
@@ -122,6 +169,25 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
 
   // ---------- Xử lý thao tác ----------
+
+  /**
+   * Đánh dấu xong thì ăn mừng NGAY trong lúc bấm (trình duyệt chỉ cho phát tiếng
+   * trong lúc người dùng đang thao tác), rồi mới gọi API.
+   */
+  const handleToggleDone = async (deadline: Deadline) => {
+    const isCompleting = !deadline.completedAt
+
+    if (isCompleting) {
+      playSiuuu()
+      setCelebrationId(Date.now())
+    }
+
+    await deadlines.toggleDone(deadline)
+  }
+
+
+  const finishCelebration = useCallback(() => setCelebrationId(null), [])
+
 
   const handleSubmitForm = async (input: SaveDeadlineInput): Promise<boolean> => {
     const savedDeadline =
@@ -194,9 +260,22 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
             <ErrorBanner message={deadlines.errorMessage} onDismiss={deadlines.clearError} />
           )}
 
-          <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
+          {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}
 
-          {deadlines.isLoading ? (
+          {!isTrashView && !isStatsView && (
+            <QuickAddBar
+              tags={tagStore.tags}
+              now={now}
+              onCreate={async (input) => (await deadlines.createDeadline(input)) !== undefined}
+              onOpenFullForm={(draft) => setFormState({ mode: 'create', draft })}
+            />
+          )}
+
+          {!isStatsView && (
+            <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
+          )}
+
+          {isStatsView ? null : deadlines.isLoading ? (
             <p className="py-16 text-center text-slate-500">Đang tải...</p>
           ) : (
             <DeadlineList
@@ -204,7 +283,13 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
               view={currentView}
               now={now}
               findTag={tagStore.findTag}
-              onToggleDone={deadlines.toggleDone}
+              findSharedBy={(deadlineId) => shared.ownerNameById.get(deadlineId) ?? null}
+              onLeaveShared={(deadline) => {
+                if (window.confirm(`Bỏ theo dõi "${deadline.title}"? Người chia sẻ có thể thêm bạn lại sau.`)) {
+                  void shared.leave(deadline.id)
+                }
+              }}
+              onToggleDone={handleToggleDone}
               onToggleChecklistItem={deadlines.toggleChecklistItem}
               onEdit={(deadline) => setFormState({ mode: 'edit', deadline })}
               onMoveToTrash={handleMoveToTrash}
@@ -219,7 +304,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       {/* Thanh dưới đáy trên điện thoại */}
       <ViewTabs layout="bottom" currentView={currentView} onChangeView={setCurrentView} todayCount={todayCount} />
 
-      {!isTrashView && <AddDeadlineButton onClick={() => setFormState({ mode: 'create' })} />}
+      {!isTrashView && !isStatsView && <AddDeadlineButton onClick={() => setFormState({ mode: 'create' })} />}
 
       <RonaldoVideo />
 
@@ -227,12 +312,19 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       {formState.mode !== 'closed' && (
         <DeadlineFormDialog
           editingDeadline={formState.mode === 'edit' ? formState.deadline : null}
+          draft={formState.mode === 'create' ? formState.draft : null}
           tags={tagStore.tags}
           onCreateTag={tagStore.createTag}
           onSubmit={handleSubmitForm}
           onClose={() => setFormState({ mode: 'closed' })}
+          onShare={(deadline) => {
+            setFormState({ mode: 'closed' })
+            setSharingDeadline(deadline)
+          }}
         />
       )}
+
+      {sharingDeadline && <ShareDialog deadline={sharingDeadline} onClose={() => setSharingDeadline(null)} />}
 
       {isSettingsOpen && (
         <SettingsDialog
@@ -258,6 +350,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
             },
           }}
         />
+      )}
+
+      {celebrationId !== null && (
+        <SiuuuCelebration celebrationId={celebrationId} onFinished={finishCelebration} />
       )}
 
       {lastTrashed && (

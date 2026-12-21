@@ -33,6 +33,9 @@ export function filterDeadlines(
 
     case 'trash':
       return deadlines
+
+    case 'stats':
+      return []
   }
 }
 

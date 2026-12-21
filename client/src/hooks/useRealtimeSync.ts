@@ -4,6 +4,9 @@ import { useEffect, useRef } from 'react'
 interface RealtimeHandlers {
   onDeadlinesChanged: () => void
   onTagsChanged: () => void
+
+  /** Deadline người khác chia sẻ cho mình vừa đổi */
+  onSharedChanged: () => void
 }
 
 
@@ -27,6 +30,7 @@ export function useRealtimeSync(handlers: RealtimeHandlers) {
     const reloadEverything = () => {
       handlersRef.current.onDeadlinesChanged()
       handlersRef.current.onTagsChanged()
+      handlersRef.current.onSharedChanged()
     }
 
 
@@ -47,6 +51,8 @@ export function useRealtimeSync(handlers: RealtimeHandlers) {
     eventSource.addEventListener('changed', (event) => {
       if (event.data === 'tags') {
         handlersRef.current.onTagsChanged()
+      } else if (event.data === 'shared') {
+        handlersRef.current.onSharedChanged()
       } else {
         handlersRef.current.onDeadlinesChanged()
       }

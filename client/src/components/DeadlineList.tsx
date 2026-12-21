@@ -9,16 +9,20 @@ interface DeadlineListProps {
   view: DeadlineView
   now: Date
   findTag: (tagId: string | null) => Tag | null
+
+  /** Tên người chia sẻ, null nếu là deadline của mình */
+  findSharedBy: (deadlineId: string) => string | null
   onToggleDone: (deadline: Deadline) => void
   onToggleChecklistItem: (deadline: Deadline, itemId: string) => void
   onEdit: (deadline: Deadline) => void
   onMoveToTrash: (deadline: Deadline) => void
   onRestore: (deadline: Deadline) => void
   onDeletePermanently: (deadline: Deadline) => void
+  onLeaveShared: (deadline: Deadline) => void
 }
 
 
-export function DeadlineList({ deadlines, view, findTag, ...handlers }: DeadlineListProps) {
+export function DeadlineList({ deadlines, view, findTag, findSharedBy, ...handlers }: DeadlineListProps) {
   if (deadlines.length === 0) {
     return <EmptyState view={view} />
   }
@@ -30,6 +34,7 @@ export function DeadlineList({ deadlines, view, findTag, ...handlers }: Deadline
           <DeadlineCard
             deadline={deadline}
             tag={findTag(deadline.tagId)}
+            sharedBy={findSharedBy(deadline.id)}
             isInTrash={view === 'trash'}
             {...handlers}
           />

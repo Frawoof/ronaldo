@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentProps } from 'react'
 import { CloseIcon } from './icons'
 import { NotificationSettings } from './NotificationSettings'
+import { SoundSettings } from './SoundSettings'
 import { TagManager } from './TagManager'
 
 
@@ -41,6 +42,7 @@ export function SettingsDialog({ notificationProps, tagManagerProps, onClose }: 
 
         <div className="flex flex-col gap-8 overflow-y-auto px-5 py-5">
           <NotificationSettings {...notificationProps} />
+          <SoundSettings />
           <TagManager {...tagManagerProps} />
         </div>
       </div>

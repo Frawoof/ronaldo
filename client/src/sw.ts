@@ -71,8 +71,23 @@ self.addEventListener('push', (event) => {
       : [],
   }
 
-  event.waitUntil(self.registration.showNotification(payload.title, options))
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(payload.title, options),
+      notifyOpenWindows(),
+    ]),
+  )
 })
+
+
+/** App đang mở thì báo cho nó phát tiếng SIUUU và tải lại dữ liệu. */
+async function notifyOpenWindows(): Promise<void> {
+  const openWindows = await self.clients.matchAll({ type: 'window' })
+
+  for (const client of openWindows) {
+    client.postMessage({ type: 'push-received' })
+  }
+}
 
 
 self.addEventListener('notificationclick', (event) => {

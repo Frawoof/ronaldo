@@ -1,7 +1,7 @@
 import type { DeadlineView } from '../types/deadline'
 import { viewLabels } from '../utils/viewLabels'
 
-const viewOrder: DeadlineView[] = ['today', 'week', 'all', 'trash']
+const viewOrder: DeadlineView[] = ['today', 'week', 'all', 'stats', 'trash']
 
 
 interface ViewTabsProps {
@@ -18,7 +18,7 @@ export function ViewTabs({ currentView, onChangeView, todayCount, layout }: View
   const isBottom = layout === 'bottom'
 
   const containerClass = isBottom
-    ? 'fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-slate-200 bg-slate-50/95 backdrop-blur lg:hidden dark:border-night-800 dark:bg-night-950/95'
+    ? 'fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-slate-50/95 backdrop-blur lg:hidden dark:border-night-800 dark:bg-night-950/95'
     : 'hidden lg:flex lg:flex-col lg:gap-1'
 
 

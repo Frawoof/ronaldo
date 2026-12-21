@@ -6,4 +6,5 @@ export const viewLabels: Record<DeadlineView, string> = {
   week: 'Tuần này',
   all: 'Tất cả',
   trash: 'Thùng rác',
+  stats: 'Thống kê',
 }
