@@ -74,13 +74,13 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
           aria-label="Gõ nhanh deadline"
           enterKeyHint="done"
           maxLength={300}
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 dark:border-night-700 dark:bg-night-900"
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none transition-colors hover:border-gold/50 focus:border-gold focus:ring-2 focus:ring-gold/30 dark:border-night-700 dark:bg-night-900"
         />
 
         <button
           type="submit"
           disabled={!canSubmit}
-          className="h-12 shrink-0 rounded-xl bg-gold px-4 font-semibold text-night-950 disabled:opacity-40"
+          className="h-12 shrink-0 rounded-xl bg-gold px-4 font-semibold text-night-950 transition-all duration-150 hover:bg-gold-dark hover:shadow-lg hover:shadow-gold/30 active:scale-95 disabled:opacity-40 disabled:hover:shadow-none"
         >
           Thêm
         </button>

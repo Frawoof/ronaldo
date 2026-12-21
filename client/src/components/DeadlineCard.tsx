@@ -70,14 +70,14 @@ export function DeadlineCard(props: DeadlineCardProps) {
   return (
     <article
       onClick={openUnlessInteractive}
-      className={`card-enter flex cursor-pointer items-start gap-3 rounded-2xl border border-l-4 border-y-slate-200 border-r-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg dark:border-y-night-800 dark:border-r-night-800 dark:bg-night-900 dark:hover:shadow-black/40 ${styles.border}`}
+      className={`card-enter flex cursor-pointer items-start gap-3 rounded-2xl border border-l-4 border-y-slate-200 border-r-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-y-gold/50 hover:border-r-gold/50 hover:bg-amber-50/60 hover:shadow-lg hover:shadow-gold/15 dark:border-y-night-800 dark:border-r-night-800 dark:bg-night-900 dark:hover:border-y-gold/40 dark:hover:border-r-gold/40 dark:hover:bg-night-800 dark:hover:shadow-gold/10 ${styles.border}`}
     >
       {/* Deadline được chia sẻ: chỉ xem nên không có vòng tròn đánh dấu xong */}
       {!isInTrash && !isShared && (
         <button
           type="button"
           onClick={() => props.onToggleDone(deadline)}
-          className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-2 ${isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500 dark:border-night-700'}`}
+          className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-2 transition-all duration-150 hover:scale-110 ${isDone ? 'border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600' : 'border-slate-300 text-transparent hover:border-emerald-500 hover:bg-emerald-500/15 hover:text-emerald-500 dark:border-night-700'}`}
           aria-label={isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong'}
         >
           <CheckIcon width={16} height={16} strokeWidth={3} />
@@ -163,26 +163,26 @@ export function DeadlineCard(props: DeadlineCardProps) {
 
       <div className="flex shrink-0 gap-1">
         {isShared ? (
-          <IconButton label="Bỏ theo dõi" onClick={() => props.onLeaveShared(deadline)}>
+          <IconButton label="Bỏ theo dõi" onClick={() => props.onLeaveShared(deadline)} tone="danger">
             <CloseIcon />
           </IconButton>
         ) : isInTrash ? (
           <>
-            <IconButton label="Khôi phục" onClick={() => props.onRestore(deadline)}>
+            <IconButton label="Khôi phục" onClick={() => props.onRestore(deadline)} tone="restore">
               <RestoreIcon />
             </IconButton>
 
-            <IconButton label="Xóa vĩnh viễn" onClick={() => props.onDeletePermanently(deadline)} isDanger>
+            <IconButton label="Xóa vĩnh viễn" onClick={() => props.onDeletePermanently(deadline)} tone="danger">
               <TrashIcon />
             </IconButton>
           </>
         ) : (
           <>
-            <IconButton label="Sửa" onClick={() => props.onEdit(deadline)}>
+            <IconButton label="Sửa" onClick={() => props.onEdit(deadline)} tone="edit">
               <PencilIcon />
             </IconButton>
 
-            <IconButton label="Chuyển vào thùng rác" onClick={() => props.onMoveToTrash(deadline)}>
+            <IconButton label="Chuyển vào thùng rác" onClick={() => props.onMoveToTrash(deadline)} tone="danger">
               <TrashIcon />
             </IconButton>
           </>
@@ -196,21 +196,27 @@ export function DeadlineCard(props: DeadlineCardProps) {
 interface IconButtonProps {
   label: string
   onClick: () => void
-  isDanger?: boolean
+  tone: keyof typeof iconButtonTones
   children: ReactNode
 }
 
 
-function IconButton({ label, onClick, isDanger = false, children }: IconButtonProps) {
-  const colorClass = isDanger
-    ? 'text-red-500 hover:bg-red-50 dark:hover:bg-red-950'
-    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-night-800 dark:hover:text-slate-200'
+// Màu khi rê chuột của từng loại nút: sửa = xanh dương, xóa = đỏ, khôi phục = xanh lá
+const iconButtonTones = {
+  edit: 'text-slate-400 hover:bg-sky-500/15 hover:text-sky-500',
+  danger: 'text-slate-400 hover:bg-red-500/15 hover:text-red-500',
+  restore: 'text-slate-400 hover:bg-emerald-500/15 hover:text-emerald-500',
+}
+
+
+function IconButton({ label, onClick, tone, children }: IconButtonProps) {
+  const colorClass = iconButtonTones[tone]
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`grid size-11 place-items-center rounded-lg ${colorClass}`}
+      className={`grid size-11 place-items-center rounded-xl transition-all duration-150 hover:scale-110 active:scale-95 ${colorClass}`}
       aria-label={label}
       title={label}
     >

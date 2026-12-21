@@ -1,5 +1,6 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 import { useCustomMedia, type CustomMedia } from '../hooks/useCustomMedia'
+import { matchesAccept } from '../utils/fileTypes'
 import { deleteMedia, saveMedia, type MediaKey } from '../utils/mediaStore'
 import { isSoundEnabled, playSiuuu, setSoundEnabled } from '../utils/siuuuSound'
 import { readVideoSize, saveVideoSize, videoSizeOptions, type VideoSize } from '../utils/videoSize'
@@ -30,6 +31,7 @@ export function MediaSettings() {
         title="Video góc màn hình"
         hint="MP4, WebM hoặc GIF, tối đa 60MB. Khung tự theo tỉ lệ video (dọc, ngang, vuông). Có tiếng thì bấm biểu tượng loa trên video để bật."
         accept="video/*,image/gif"
+        acceptLabel="video hoặc GIF"
         mediaKey="cornerVideo"
         maxBytes={maxVideoBytes}
         media={customVideo}
@@ -74,6 +76,7 @@ export function MediaSettings() {
           title="File âm thanh"
           hint="MP3, M4A, WAV..., tối đa 5MB. Không chọn thì dùng tiếng chuông có sẵn."
           accept="audio/*"
+          acceptLabel="âm thanh"
           mediaKey="siuuuSound"
           maxBytes={maxSoundBytes}
           media={customSound}
@@ -90,6 +93,10 @@ interface MediaPickerProps {
   title: string
   hint: string
   accept: string
+
+  /** Tên loại file cho câu báo lỗi, ví dụ "video hoặc GIF" */
+  acceptLabel: string
+
   mediaKey: MediaKey
   maxBytes: number
   media: CustomMedia
@@ -98,16 +105,20 @@ interface MediaPickerProps {
 }
 
 
-function MediaPicker({ title, hint, accept, mediaKey, maxBytes, media, defaultLabel, extraButton }: MediaPickerProps) {
+function MediaPicker(props: MediaPickerProps) {
+  const { title, hint, accept, acceptLabel, mediaKey, maxBytes, media, defaultLabel, extraButton } = props
+
   const inputRef = useRef<HTMLInputElement>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isDragOver, setIsDragOver] = useState(false)
 
 
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-
-    if (!file) return
+  /** Dùng chung cho bấm "Chọn file…" và kéo thả */
+  const acceptFile = async (file: File) => {
+    if (!matchesAccept(file, accept)) {
+      setErrorMessage(`"${file.name}" không phải file ${acceptLabel}.`)
+      return
+    }
 
     if (file.size > maxBytes) {
       setErrorMessage(`File quá lớn (${formatSize(file.size)}). Tối đa ${formatSize(maxBytes)}.`)
@@ -123,8 +134,45 @@ function MediaPicker({ title, hint, accept, mediaKey, maxBytes, media, defaultLa
   }
 
 
+  // ---------- Kéo thả ----------
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    // Phải chặn mặc định thì trình duyệt mới cho thả vào đây (không mở file sang tab mới)
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+    setIsDragOver(true)
+  }
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    // Rê qua phần tử con bên trong cũng sinh dragleave: chỉ tắt khi thật sự rời vùng
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setIsDragOver(false)
+    }
+  }
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    setIsDragOver(false)
+
+    const file = event.dataTransfer.files[0]
+
+    if (file) {
+      void acceptFile(file)
+    }
+  }
+
+
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 dark:border-night-700">
+    <div
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`flex flex-col gap-2 rounded-xl border-2 border-dashed p-3 transition-colors duration-150 ${
+        isDragOver
+          ? 'border-gold bg-gold/10'
+          : 'border-slate-300 dark:border-night-700'
+      }`}
+    >
       <p className="font-medium">{title}</p>
       <p className="text-sm text-slate-500 dark:text-slate-400">{hint}</p>
 
@@ -132,8 +180,32 @@ function MediaPicker({ title, hint, accept, mediaKey, maxBytes, media, defaultLa
         {media.url ? `📁 ${media.fileName ?? 'File đã chọn'} (${formatSize(media.sizeBytes)})` : defaultLabel}
       </p>
 
+      {/* Vùng thả file */}
+      <div
+        className={`grid place-items-center rounded-lg py-4 text-center text-sm transition-colors duration-150 ${
+          isDragOver
+            ? 'bg-gold/20 font-semibold text-gold-dark dark:text-gold'
+            : 'bg-slate-100 text-slate-500 dark:bg-night-800 dark:text-slate-400'
+        }`}
+      >
+        {isDragOver ? '⬇️ Thả vào đây' : `Kéo thả file ${acceptLabel} vào đây`}
+      </div>
+
       <div className="flex flex-wrap gap-2">
-        <input ref={inputRef} type="file" accept={accept} onChange={(event) => void handleFile(event)} className="hidden" />
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+
+            if (file) {
+              void acceptFile(file)
+            }
+          }}
+          className="hidden"
+        />
 
         <button
           type="button"

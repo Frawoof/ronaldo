@@ -165,10 +165,12 @@ function NavButton({ item, isActive, count, onClick, className, style, iconSize,
       onClick={onClick}
       aria-current={isActive ? 'page' : undefined}
       aria-label={count > 0 ? `${viewLabels[item.view]} (${count})` : viewLabels[item.view]}
-      className={`group relative flex flex-col items-center justify-center gap-1 font-medium transition-colors ${className} ${
-        isActive ? '' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+      className={`group relative flex flex-col items-center justify-center gap-1 font-medium transition-colors duration-200 ${className} ${
+        isActive
+          ? ''
+          : 'text-slate-500 hover:bg-[color-mix(in_srgb,var(--item-color)_16%,transparent)] hover:text-[var(--item-color)] dark:text-slate-400'
       }`}
-      style={{ ...style, color: isActive ? item.activeTextColor : undefined }}
+      style={{ ...style, color: isActive ? item.activeTextColor : undefined, '--item-color': item.color } as CSSProperties}
     >
       {/* Icon mang màu riêng của mục, kể cả khi chưa chọn */}
       <Icon

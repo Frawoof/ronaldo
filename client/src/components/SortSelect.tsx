@@ -18,7 +18,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
         value={value}
         onChange={(event) => onChange(event.target.value as SortMode)}
         aria-label="Sắp xếp"
-        className="h-9 rounded-full border border-slate-300 bg-white px-3 pr-8 font-medium text-slate-700 outline-none focus:border-gold dark:border-night-700 dark:bg-night-900 dark:text-slate-200"
+        className="h-9 rounded-full border border-slate-300 bg-white px-3 pr-8 font-medium text-slate-700 outline-none transition-colors hover:border-gold/60 focus:border-gold dark:border-night-700 dark:bg-night-900 dark:text-slate-200"
       >
         {sortOptions.map((option) => (
           <option key={option.value} value={option.value}>

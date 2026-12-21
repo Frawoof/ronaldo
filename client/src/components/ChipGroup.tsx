@@ -31,7 +31,7 @@ export function ChipGroup<TValue extends string | number>({ options, isSelected,
             className={`h-9 rounded-full border px-3 text-sm font-medium transition-colors ${
               selected
                 ? 'border-gold bg-gold/15 text-gold-dark dark:text-gold'
-                : 'border-slate-300 text-slate-600 hover:border-slate-400 dark:border-night-700 dark:text-slate-300'
+                : 'border-slate-300 text-slate-600 hover:border-gold/60 hover:bg-gold/10 hover:text-gold-dark dark:border-night-700 dark:text-slate-300 dark:hover:text-gold'
             }`}
           >
             {option.label}
