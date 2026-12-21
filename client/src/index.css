@@ -61,32 +61,75 @@
 /* ---------- Hiệu ứng SIUUU khi hoàn thành deadline ---------- */
 
 @keyframes siuuu-pop {
-  0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
-  25% { transform: scale(1.15) rotate(2deg); opacity: 1; }
-  45% { transform: scale(1) rotate(0deg); opacity: 1; }
-  80% { transform: scale(1) rotate(0deg); opacity: 1; }
-  100% { transform: scale(1.3); opacity: 0; }
+  0% { transform: scale(0.2) rotate(-14deg); opacity: 0; }
+  18% { transform: scale(1.25) rotate(4deg); opacity: 1; }
+  28% { transform: scale(0.92) rotate(-3deg); }
+  38% { transform: scale(1.06) rotate(2deg); }
+  48% { transform: scale(1) rotate(0deg); }
+  56% { transform: translateX(-4px) rotate(-1deg); }
+  62% { transform: translateX(4px) rotate(1deg); }
+  68% { transform: translateX(0) rotate(0deg); opacity: 1; }
+  85% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.4) translateY(-20px); opacity: 0; }
 }
 
 @keyframes siuuu-spark {
-  0% { transform: rotate(var(--spark-angle)) translateX(20px) scaleX(0.2); opacity: 0; }
-  30% { opacity: 1; }
-  100% { transform: rotate(var(--spark-angle)) translateX(160px) scaleX(1); opacity: 0; }
+  0% { transform: rotate(var(--spark-angle)) translateX(30px) scaleX(0.2); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: rotate(var(--spark-angle)) translateX(220px) scaleX(1); opacity: 0; }
+}
+
+@keyframes siuuu-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes siuuu-ring {
+  0% { transform: scale(0.2); opacity: 0.9; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+
+@keyframes siuuu-star {
+  0% { transform: rotate(var(--star-angle)) translateX(0) rotate(0deg) scale(0.3); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: rotate(var(--star-angle)) translateX(var(--star-distance)) rotate(220deg) scale(1.2); opacity: 0; }
 }
 
 .siuuu-text {
-  animation: siuuu-pop 1.6s ease-out forwards;
+  animation: siuuu-pop 1.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .siuuu-spark {
-  animation: siuuu-spark 0.9s ease-out 0.15s forwards;
+  animation: siuuu-spark 0.9s ease-out 0.1s forwards;
+  opacity: 0;
+}
+
+.siuuu-flash {
+  background: radial-gradient(circle at center, rgba(255, 215, 94, 0.55), rgba(249, 115, 22, 0.18) 40%, transparent 70%);
+  animation: siuuu-flash 0.9s ease-out forwards;
+}
+
+.siuuu-ring {
+  animation: siuuu-ring 0.9s ease-out forwards;
+  opacity: 0;
+}
+
+.siuuu-ring-late {
+  animation-delay: 0.18s;
+}
+
+.siuuu-star {
+  color: #ffd75e;
+  text-shadow: 0 0 12px rgba(255, 215, 94, 0.9);
+  animation: siuuu-star 1.1s ease-out forwards;
   opacity: 0;
 }
 
 /* Người dùng tắt hiệu ứng chuyển động trong hệ điều hành: chỉ hiện chữ, không bay nhảy */
 @media (prefers-reduced-motion: reduce) {
   .siuuu-text { animation: none; }
-  .siuuu-spark { display: none; }
+  .siuuu-spark, .siuuu-flash, .siuuu-ring, .siuuu-star { display: none; }
 }
 
 
@@ -99,7 +142,88 @@
 }
 
 .card-enter {
-  animation: card-enter 0.28s ease-out both;
+  animation: card-enter 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--stagger, 0ms);
+}
+
+/* Thẻ vừa thêm: nảy vào và tỏa sáng vàng vài nhịp */
+@keyframes card-new {
+  0% { opacity: 0; transform: scale(0.9) translateY(-10px); }
+  50% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes card-new-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 185, 49, 0); }
+  50% { box-shadow: 0 0 0 4px rgba(232, 185, 49, 0.35), 0 10px 30px -6px rgba(232, 185, 49, 0.45); }
+}
+
+.card-new {
+  animation:
+    card-new 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both,
+    card-new-glow 1s ease-in-out 0.3s 2;
+}
+
+/* Thẻ bị xóa: trượt sang phải, mờ dần, thu gọn */
+@keyframes card-leave {
+  to { opacity: 0; transform: translateX(60px) scale(0.95); }
+}
+
+.card-leave {
+  animation: card-leave 0.26s cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+/* Thẻ vừa đánh dấu xong: nảy nhẹ */
+@keyframes card-done {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.card-done {
+  animation: card-done 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+/* Vòng tròn đánh dấu xong: bật lên */
+@keyframes check-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+.check-pop {
+  animation: check-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+/* Ô thả xuống mở ra */
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.dropdown-in {
+  animation: dropdown-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+@keyframes dropdown-item {
+  from { opacity: 0; transform: translateX(6px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.dropdown-item {
+  animation: dropdown-item 0.2s ease-out both;
+}
+
+/* Số đếm trên menu nảy lên mỗi lần thay đổi */
+@keyframes badge-bump {
+  0% { transform: scale(0.4); }
+  55% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+.badge-bump {
+  animation: badge-bump 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 
 /* Hộp thoại mở ra: phóng nhẹ từ 96% */
@@ -163,8 +287,85 @@ dialog[open]::backdrop {
   .nav-in-left,
   .nav-in-bottom,
   .glow-pulse,
+  .card-new,
+  .card-done,
+  .check-pop,
+  .dropdown-in,
+  .dropdown-item,
+  .badge-bump,
   dialog[open],
   dialog[open]::backdrop {
     animation: none;
   }
+}
+
+
+/* Thẻ bị xóa vẫn biến mất khi tắt hiệu ứng */
+@media (prefers-reduced-motion: reduce) {
+  .card-leave { animation: none; opacity: 0; }
+}
+
+
+/* ---------- Chuyển động mượt chung cho mọi nút / link ---------- */
+
+@layer base {
+  button,
+  a,
+  [role='button'],
+  [role='option'],
+  input,
+  select,
+  textarea {
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  button:not(:disabled):active {
+    scale: 0.97;
+  }
+}
+
+
+/* ---------- Thanh cuộn hợp với giao diện (thay thanh trắng mặc định) ---------- */
+
+:root {
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+
+:root.dark {
+  color-scheme: dark;
+  scrollbar-color: rgba(100, 116, 139, 0.55) transparent;
+}
+
+* {
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.5);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(232, 185, 49, 0.75);
+}
+
+:root.dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.55);
+}
+
+:root.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(232, 185, 49, 0.7);
 }

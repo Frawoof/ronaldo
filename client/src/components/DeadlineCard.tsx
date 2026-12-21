@@ -18,6 +18,16 @@ const urgencyStyles: Record<Urgency, { border: string; countdown: string }> = {
 }
 
 
+/** Hiệu ứng đang chạy trên thẻ: vừa thêm, vừa xong, đang bị xóa */
+export type CardEffect = 'new' | 'done' | 'leaving'
+
+const effectClasses: Record<CardEffect, string> = {
+  new: 'card-new',
+  done: 'card-done',
+  leaving: 'card-leave',
+}
+
+
 interface DeadlineCardProps {
   deadline: Deadline
   tag: Tag | null
@@ -26,6 +36,8 @@ interface DeadlineCardProps {
 
   /** Có giá trị = deadline người khác chia sẻ cho mình (chỉ xem), là tên người đó */
   sharedBy: string | null
+
+  effect?: CardEffect | null
 
   onToggleDone: (deadline: Deadline) => void
 
@@ -70,14 +82,14 @@ export function DeadlineCard(props: DeadlineCardProps) {
   return (
     <article
       onClick={openUnlessInteractive}
-      className={`card-enter flex cursor-pointer items-start gap-3 rounded-2xl border border-l-4 border-y-slate-200 border-r-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-y-gold/50 hover:border-r-gold/50 hover:bg-amber-50/60 hover:shadow-lg hover:shadow-gold/15 dark:border-y-night-800 dark:border-r-night-800 dark:bg-night-900 dark:hover:border-y-gold/40 dark:hover:border-r-gold/40 dark:hover:bg-night-800 dark:hover:shadow-gold/10 ${styles.border}`}
+      className={`${props.effect ? effectClasses[props.effect] : 'card-enter'} flex cursor-pointer items-start gap-3 rounded-2xl border border-l-4 border-y-slate-200 border-r-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-y-gold/50 hover:border-r-gold/50 hover:bg-amber-50/60 hover:shadow-lg hover:shadow-gold/15 dark:border-y-night-800 dark:border-r-night-800 dark:bg-night-900 dark:hover:border-y-gold/40 dark:hover:border-r-gold/40 dark:hover:bg-night-800 dark:hover:shadow-gold/10 ${styles.border}`}
     >
       {/* Deadline được chia sẻ: chỉ xem nên không có vòng tròn đánh dấu xong */}
       {!isInTrash && !isShared && (
         <button
           type="button"
           onClick={() => props.onToggleDone(deadline)}
-          className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-2 transition-all duration-150 hover:scale-110 ${isDone ? 'border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600' : 'border-slate-300 text-transparent hover:border-emerald-500 hover:bg-emerald-500/15 hover:text-emerald-500 dark:border-night-700'}`}
+          className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-2 transition-all duration-150 hover:scale-110 ${props.effect === 'done' && isDone ? 'check-pop' : ''} ${isDone ? 'border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600' : 'border-slate-300 text-transparent hover:border-emerald-500 hover:bg-emerald-500/15 hover:text-emerald-500 dark:border-night-700'}`}
           aria-label={isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong'}
         >
           <CheckIcon width={16} height={16} strokeWidth={3} />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '../components/AppHeader'
 import { DeadlineDetailDialog, type DetailAction } from '../components/DeadlineDetailDialog'
 import { DeadlineFormDialog } from '../components/DeadlineFormDialog'
+import type { CardEffect } from '../components/DeadlineCard'
 import { DeadlineList } from '../components/DeadlineList'
 import { DraggableAddButton } from '../components/DraggableAddButton'
 import { ErrorBanner } from '../components/ErrorBanner'
@@ -30,6 +31,7 @@ import { useTags } from '../hooks/useTags'
 import type { Theme } from '../hooks/useTheme'
 import type { Deadline, DeadlineView, SaveDeadlineInput, SortMode } from '../types/deadline'
 import type { CurrentUser } from '../types/user'
+import { celebrateNewItem } from '../utils/confetti'
 import { countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
 import { playSiuuu, setCustomSoundUrl } from '../utils/siuuuSound'
@@ -82,6 +84,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [lastTrashed, setLastTrashed] = useState<Deadline | null>(null)
   const [celebrationId, setCelebrationId] = useState<number | null>(null)
+
+  // Hiệu ứng đang chạy trên từng thẻ (theo id deadline)
+  const [cardEffects, setCardEffects] = useState<Map<string, CardEffect>>(() => new Map())
   const [sharingDeadline, setSharingDeadline] = useState<Deadline | null>(null)
   const [detailDeadlineId, setDetailDeadlineId] = useState<string | null>(null)
 
@@ -209,15 +214,64 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
    * Đánh dấu xong thì ăn mừng NGAY trong lúc bấm (trình duyệt chỉ cho phát tiếng
    * trong lúc người dùng đang thao tác), rồi mới gọi API.
    */
+  /** Gắn hiệu ứng cho một thẻ trong một khoảng thời gian rồi tự gỡ. */
+  const showCardEffect = (deadlineId: string, effect: CardEffect, durationMs: number) => {
+    setCardEffects((current) => new Map(current).set(deadlineId, effect))
+
+    window.setTimeout(() => {
+      setCardEffects((current) => {
+        if (current.get(deadlineId) !== effect) {
+          return current
+        }
+
+        const next = new Map(current)
+        next.delete(deadlineId)
+
+        return next
+      })
+    }, durationMs)
+  }
+
+
+  /** Chạy hiệu ứng trượt đi trước, rồi mới gọi API xóa. */
+  const runAfterLeaveAnimation = async (deadlineId: string, action: () => Promise<unknown>) => {
+    showCardEffect(deadlineId, 'leaving', 2000)
+
+    await new Promise((resolve) => window.setTimeout(resolve, 260))
+    await action()
+
+    setCardEffects((current) => {
+      const next = new Map(current)
+      next.delete(deadlineId)
+
+      return next
+    })
+  }
+
+
   const handleToggleDone = async (deadline: Deadline) => {
     const isCompleting = !deadline.completedAt
 
     if (isCompleting) {
       playSiuuu()
       setCelebrationId(Date.now())
+      showCardEffect(deadline.id, 'done', 600)
     }
 
     await deadlines.toggleDone(deadline)
+  }
+
+
+  /** Thêm deadline mới: thẻ mới nảy vào, sáng lên, kèm chùm pháo giấy nhỏ. */
+  const createWithEffect = async (input: SaveDeadlineInput) => {
+    const created = await deadlines.createDeadline(input)
+
+    if (created) {
+      showCardEffect(created.id, 'new', 2400)
+      celebrateNewItem()
+    }
+
+    return created
   }
 
 
@@ -228,17 +282,48 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
     const savedDeadline =
       formState.mode === 'edit'
         ? await deadlines.updateDeadline(formState.deadline.id, input)
-        : await deadlines.createDeadline(input)
+        : await createWithEffect(input)
 
     return savedDeadline !== undefined
   }
 
 
   const handleMoveToTrash = async (deadline: Deadline) => {
-    const trashed = await deadlines.moveToTrash(deadline.id)
+    await runAfterLeaveAnimation(deadline.id, async () => {
+      const trashed = await deadlines.moveToTrash(deadline.id)
 
-    if (trashed) {
-      setLastTrashed(trashed)
+      if (trashed) {
+        setLastTrashed(trashed)
+      }
+    })
+  }
+
+
+  const deleteTagAndReload = async (tagId: string) => {
+    await tagStore.deleteTag(tagId)
+
+    if (selectedTagId === tagId) {
+      setSelectedTagId(null)
+    }
+
+    // Deadline đang gắn tag này đã bị bỏ tag ở server → tải lại
+    await deadlines.reloadActive()
+  }
+
+
+  /** Xóa tag ngay trên hàng lọc tag (có hỏi lại trước). */
+  const handleDeleteTag = async (tagId: string) => {
+    const tag = tagStore.tags.find((item) => item.id === tagId)
+    const isConfirmed = window.confirm(`Xóa tag "${tag?.name ?? ''}"? Các deadline đang gắn tag này vẫn còn, chỉ mất tag.`)
+
+    if (!isConfirmed) {
+      return
+    }
+
+    try {
+      await deleteTagAndReload(tagId)
+    } catch (error) {
+      window.alert(`Không xóa được tag: ${(error as Error).message}`)
     }
   }
 
@@ -255,7 +340,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
     const isConfirmed = window.confirm(`Xóa vĩnh viễn "${deadline.title}"? Không thể khôi phục.`)
 
     if (isConfirmed) {
-      await deadlines.deletePermanently(deadline.id)
+      await runAfterLeaveAnimation(deadline.id, () => deadlines.deletePermanently(deadline.id))
     }
   }
 
@@ -350,7 +435,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
               <QuickAddBar
                 tags={tagStore.tags}
                 now={now}
-                onCreate={async (input) => (await deadlines.createDeadline(input)) !== undefined}
+                onCreate={async (input) => (await createWithEffect(input)) !== undefined}
                 onOpenFullForm={(draft) => setFormState({ mode: 'create', draft })}
               />
             )}
@@ -359,7 +444,12 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
               // Điện thoại: ô sắp xếp nằm hàng riêng phía trên, để hàng tag có đủ chỗ
               <div className="mb-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:gap-3">
                 <div className="min-w-0 flex-1">
-                  <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
+                  <TagFilterBar
+                    tags={tagStore.tags}
+                    selectedTagId={activeTagId}
+                    onSelect={setSelectedTagId}
+                    onDelete={handleDeleteTag}
+                  />
                 </div>
 
                 {!isTrashView && (
@@ -380,6 +470,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
                 now={now}
                 findTag={tagStore.findTag}
                 findSharedBy={(deadlineId) => shared.ownerNameById.get(deadlineId) ?? null}
+                findEffect={(deadlineId) => cardEffects.get(deadlineId) ?? null}
                 onOpen={(deadline) => setDetailDeadlineId(deadline.id)}
                 onLeaveShared={handleLeaveShared}
                 onToggleDone={handleToggleDone}
@@ -447,12 +538,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
           tagManagerProps={{
             tags: tagStore.tags,
             onUpdateTag: tagStore.updateTag,
-            onDeleteTag: async (id) => {
-              await tagStore.deleteTag(id)
-
-              // Deadline đang gắn tag này đã bị bỏ tag ở server → tải lại
-              await deadlines.reloadActive()
-            },
+            onDeleteTag: deleteTagAndReload,
           }}
         />
       )}

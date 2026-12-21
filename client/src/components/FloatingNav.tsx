@@ -184,7 +184,8 @@ function NavButton({ item, isActive, count, onClick, className, style, iconSize,
 
       {count > 0 && (
         <span
-          className={`absolute min-w-[18px] rounded-full px-1 text-center text-[10px] font-bold leading-[18px] shadow ring-2 ring-white dark:ring-night-900 ${badgeClassName}`}
+          key={count}
+          className={`badge-bump absolute min-w-[18px] rounded-full px-1 text-center text-[10px] font-bold leading-[18px] shadow ring-2 ring-white dark:ring-night-900 ${badgeClassName}`}
           style={
             isActive
               ? { backgroundColor: '#ffffff', color: item.color }
