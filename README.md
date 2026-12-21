@@ -187,11 +187,17 @@ Cần tạo secret `NEON_DATABASE_URL` (Settings → Secrets and variables → A
 
 Khôi phục: `pg_restore --clean --no-owner -d "<chuỗi kết nối>" ronaldo-YYYY-MM-DD.dump`
 
-## Tiếng SIUUU
+## Tiếng SIUUU, video góc màn hình
 
-Đặt file `client/public/media/siuuu.mp3` (nên dưới 200KB), rồi `git add -f` như video.
-App phát tiếng khi đánh dấu xong deadline và khi có thông báo lúc đang mở app; tắt được trong Cài đặt.
-Không có file thì vẫn có hiệu ứng chữ SIUUU, chỉ không có tiếng.
+Cách dễ nhất: **Cài đặt → Video & âm thanh → Chọn file…** cho video góc màn hình (MP4/WebM/GIF, tối đa 60MB)
+và tiếng SIUUU (MP3/M4A/WAV, tối đa 5MB). File lưu ngay trên thiết bị đó (IndexedDB), không tải lên server,
+nên mỗi máy chọn riêng.
+
+Video có nút loa để bật/tắt tiếng, nút ✕ để ẩn, và kéo được đi bất kỳ đâu trên màn hình (nút + cũng vậy).
+Vị trí được nhớ trên từng máy.
+
+Không chọn file thì app dùng `client/public/media/ronaldo.mp4` / `ronaldo.gif` / `siuuu.mp3` nếu có;
+không có tiếng nào thì phát tiếng chuông ăn mừng tự tạo.
 Thông báo khi app đóng thì trình duyệt luôn dùng tiếng mặc định; riêng Android đổi được trong
 Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang web → Âm thanh.
 

@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AddDeadlineButton } from '../components/AddDeadlineButton'
 import { AppHeader } from '../components/AppHeader'
+import { DeadlineDetailDialog, type DetailAction } from '../components/DeadlineDetailDialog'
 import { DeadlineFormDialog } from '../components/DeadlineFormDialog'
 import { DeadlineList } from '../components/DeadlineList'
+import { DraggableAddButton } from '../components/DraggableAddButton'
 import { ErrorBanner } from '../components/ErrorBanner'
+import { FloatingLogo } from '../components/FloatingLogo'
+import { FloatingMedia } from '../components/FloatingMedia'
+import { FloatingNav } from '../components/FloatingNav'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { QuickAddBar } from '../components/QuickAddBar'
-import { RonaldoVideo } from '../components/RonaldoVideo'
 import { SettingsDialog } from '../components/SettingsDialog'
 import { ShareDialog } from '../components/ShareDialog'
 import { SiuuuCelebration } from '../components/SiuuuCelebration'
 import { StatsView } from '../components/StatsView'
 import { TagFilterBar } from '../components/TagFilterBar'
 import { UndoToast } from '../components/UndoToast'
-import { ViewTabs } from '../components/ViewTabs'
+import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDeadlines } from '../hooks/useDeadlines'
 import { useNow } from '../hooks/useNow'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -28,7 +31,7 @@ import type { Deadline, DeadlineView, SaveDeadlineInput } from '../types/deadlin
 import type { CurrentUser } from '../types/user'
 import { countDueToday, filterDeadlines } from '../utils/deadlineFilters'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
-import { playSiuuu } from '../utils/siuuuSound'
+import { playSiuuu, setCustomSoundUrl } from '../utils/siuuuSound'
 import { viewLabels } from '../utils/viewLabels'
 
 
@@ -65,6 +68,15 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const [lastTrashed, setLastTrashed] = useState<Deadline | null>(null)
   const [celebrationId, setCelebrationId] = useState<number | null>(null)
   const [sharingDeadline, setSharingDeadline] = useState<Deadline | null>(null)
+  const [detailDeadlineId, setDetailDeadlineId] = useState<string | null>(null)
+
+
+  // Tiếng SIUUU riêng chọn trong Cài đặt
+  const customSound = useCustomMedia('siuuuSound')
+
+  useEffect(() => {
+    setCustomSoundUrl(customSound.url)
+  }, [customSound.url])
 
 
   // ---------- Đồng bộ với thiết bị khác ----------
@@ -154,7 +166,8 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
         event.target instanceof HTMLTextAreaElement ||
         event.target instanceof HTMLSelectElement
 
-      const isAnyDialogOpen = formState.mode !== 'closed' || isSettingsOpen
+      const isAnyDialogOpen =
+        formState.mode !== 'closed' || isSettingsOpen || detailDeadlineId !== null || sharingDeadline !== null
 
       if (event.key.toLowerCase() === 'n' && !isTyping && !isAnyDialogOpen) {
         event.preventDefault()
@@ -165,7 +178,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
     window.addEventListener('keydown', openFormOnShortcut)
 
     return () => window.removeEventListener('keydown', openFormOnShortcut)
-  }, [formState.mode, isSettingsOpen])
+  }, [formState.mode, isSettingsOpen, detailDeadlineId, sharingDeadline])
 
 
   // ---------- Xử lý thao tác ----------
@@ -228,86 +241,144 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const dismissToast = useCallback(() => setLastTrashed(null), [])
 
 
+  // ---------- Hộp thoại chi tiết ----------
+
+  // Luôn lấy bản mới nhất trong danh sách, để tích checklist / đánh dấu xong thì hộp thoại cập nhật theo
+  const detailDeadline =
+    detailDeadlineId === null
+      ? null
+      : ([...ownAndSharedDeadlines, ...deadlines.trashedDeadlines].find((item) => item.id === detailDeadlineId) ?? null)
+
+  const detailSharedBy = detailDeadline ? (shared.ownerNameById.get(detailDeadline.id) ?? null) : null
+  const isDetailInTrash = detailDeadline?.deletedAt != null
+
+  const closeDetail = () => setDetailDeadlineId(null)
+
+  /** Đóng hộp thoại chi tiết rồi mới làm việc khác (mở form sửa, chia sẻ...) */
+  const closeDetailThen = (action: () => void) => () => {
+    closeDetail()
+    action()
+  }
+
+
+  /** Nút ở chân hộp thoại chi tiết: tùy deadline là của mình, được chia sẻ hay đang trong thùng rác */
+  const buildDetailActions = (deadline: Deadline): DetailAction[] => {
+    if (detailSharedBy) {
+      return [{ label: 'Bỏ theo dõi', variant: 'danger', onClick: closeDetailThen(() => handleLeaveShared(deadline)) }]
+    }
+
+    if (isDetailInTrash) {
+      return [
+        { label: 'Xóa vĩnh viễn', variant: 'danger', onClick: closeDetailThen(() => void handleDeletePermanently(deadline)) },
+        { label: 'Khôi phục', variant: 'primary', onClick: closeDetailThen(() => void deadlines.restore(deadline.id)) },
+      ]
+    }
+
+    return [
+      { label: 'Xóa', variant: 'danger', onClick: closeDetailThen(() => void handleMoveToTrash(deadline)) },
+      { label: 'Chia sẻ', onClick: closeDetailThen(() => setSharingDeadline(deadline)) },
+      { label: 'Sửa', onClick: closeDetailThen(() => setFormState({ mode: 'edit', deadline })) },
+      {
+        label: deadline.completedAt ? 'Đánh dấu chưa xong' : 'Đã xong ✓',
+        variant: 'primary',
+        onClick: () => void handleToggleDone(deadline),
+      },
+    ]
+  }
+
+
+  const handleLeaveShared = (deadline: Deadline) => {
+    if (window.confirm(`Bỏ theo dõi "${deadline.title}"? Người chia sẻ có thể thêm bạn lại sau.`)) {
+      void shared.leave(deadline.id)
+    }
+  }
+
+
   // ---------- Giao diện ----------
 
   return (
-    <div className="min-h-dvh lg:flex">
-      {/* Cột trái trên máy tính */}
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200 p-4 lg:block dark:border-night-800">
-        <div className="mb-6 flex items-center gap-3 px-2">
-          <img src="/favicon.svg" alt="" className="size-9" />
-          <span className="text-lg font-bold">Ronaldo</span>
+    <div className="min-h-dvh">
+      <FloatingLogo onClick={() => setCurrentView('today')} />
+
+      <FloatingNav currentView={currentView} onChangeView={setCurrentView} todayCount={todayCount} />
+
+
+      {/* Chừa chỗ bên trái cho menu nổi trên máy tính */}
+      <div className="lg:pl-32">
+        <div className="mx-auto max-w-3xl">
+          <AppHeader
+            title={viewLabels[currentView]}
+            user={user}
+            theme={theme}
+            onToggleTheme={onToggleTheme}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            onSignOut={onSignOut}
+          />
+
+          <main className="px-4 pb-40 pt-2 lg:px-6 lg:pb-16">
+            {!isOnline && <OfflineBanner />}
+
+            {deadlines.errorMessage && (
+              <ErrorBanner message={deadlines.errorMessage} onDismiss={deadlines.clearError} />
+            )}
+
+            {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}
+
+            {!isTrashView && !isStatsView && (
+              <QuickAddBar
+                tags={tagStore.tags}
+                now={now}
+                onCreate={async (input) => (await deadlines.createDeadline(input)) !== undefined}
+                onOpenFullForm={(draft) => setFormState({ mode: 'create', draft })}
+              />
+            )}
+
+            {!isStatsView && (
+              <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
+            )}
+
+            {isStatsView ? null : deadlines.isLoading ? (
+              <p className="py-16 text-center text-slate-500">Đang tải...</p>
+            ) : (
+              <DeadlineList
+                key={currentView}
+                deadlines={visibleDeadlines}
+                view={currentView}
+                now={now}
+                findTag={tagStore.findTag}
+                findSharedBy={(deadlineId) => shared.ownerNameById.get(deadlineId) ?? null}
+                onOpen={(deadline) => setDetailDeadlineId(deadline.id)}
+                onLeaveShared={handleLeaveShared}
+                onToggleDone={handleToggleDone}
+                onToggleChecklistItem={deadlines.toggleChecklistItem}
+                onEdit={(deadline) => setFormState({ mode: 'edit', deadline })}
+                onMoveToTrash={handleMoveToTrash}
+                onRestore={(deadline) => deadlines.restore(deadline.id)}
+                onDeletePermanently={handleDeletePermanently}
+              />
+            )}
+          </main>
         </div>
-
-        <ViewTabs layout="side" currentView={currentView} onChangeView={setCurrentView} todayCount={todayCount} />
-      </aside>
-
-
-      <div className="min-w-0 flex-1">
-        <AppHeader
-          title={viewLabels[currentView]}
-          user={user}
-          theme={theme}
-          onToggleTheme={onToggleTheme}
-          onOpenSettings={() => setIsSettingsOpen(true)}
-          onSignOut={onSignOut}
-        />
-
-        <main className="mx-auto max-w-3xl px-4 pb-40 pt-4 lg:px-8 lg:pb-16">
-          {!isOnline && <OfflineBanner />}
-
-          {deadlines.errorMessage && (
-            <ErrorBanner message={deadlines.errorMessage} onDismiss={deadlines.clearError} />
-          )}
-
-          {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}
-
-          {!isTrashView && !isStatsView && (
-            <QuickAddBar
-              tags={tagStore.tags}
-              now={now}
-              onCreate={async (input) => (await deadlines.createDeadline(input)) !== undefined}
-              onOpenFullForm={(draft) => setFormState({ mode: 'create', draft })}
-            />
-          )}
-
-          {!isStatsView && (
-            <TagFilterBar tags={tagStore.tags} selectedTagId={activeTagId} onSelect={setSelectedTagId} />
-          )}
-
-          {isStatsView ? null : deadlines.isLoading ? (
-            <p className="py-16 text-center text-slate-500">Đang tải...</p>
-          ) : (
-            <DeadlineList
-              deadlines={visibleDeadlines}
-              view={currentView}
-              now={now}
-              findTag={tagStore.findTag}
-              findSharedBy={(deadlineId) => shared.ownerNameById.get(deadlineId) ?? null}
-              onLeaveShared={(deadline) => {
-                if (window.confirm(`Bỏ theo dõi "${deadline.title}"? Người chia sẻ có thể thêm bạn lại sau.`)) {
-                  void shared.leave(deadline.id)
-                }
-              }}
-              onToggleDone={handleToggleDone}
-              onToggleChecklistItem={deadlines.toggleChecklistItem}
-              onEdit={(deadline) => setFormState({ mode: 'edit', deadline })}
-              onMoveToTrash={handleMoveToTrash}
-              onRestore={(deadline) => deadlines.restore(deadline.id)}
-              onDeletePermanently={handleDeletePermanently}
-            />
-          )}
-        </main>
       </div>
 
 
-      {/* Thanh dưới đáy trên điện thoại */}
-      <ViewTabs layout="bottom" currentView={currentView} onChangeView={setCurrentView} todayCount={todayCount} />
+      {!isTrashView && !isStatsView && <DraggableAddButton onClick={() => setFormState({ mode: 'create' })} />}
 
-      {!isTrashView && !isStatsView && <AddDeadlineButton onClick={() => setFormState({ mode: 'create' })} />}
+      <FloatingMedia />
 
-      <RonaldoVideo />
 
+      {detailDeadline && (
+        <DeadlineDetailDialog
+          deadline={detailDeadline}
+          tag={tagStore.findTag(detailDeadline.tagId)}
+          now={now}
+          sharedBy={detailSharedBy}
+          isReadOnly={detailSharedBy !== null || isDetailInTrash}
+          actions={buildDetailActions(detailDeadline)}
+          onToggleChecklistItem={(itemId) => void deadlines.toggleChecklistItem(detailDeadline, itemId)}
+          onClose={closeDetail}
+        />
+      )}
 
       {formState.mode !== 'closed' && (
         <DeadlineFormDialog

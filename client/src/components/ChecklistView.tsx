@@ -7,12 +7,15 @@ interface ChecklistViewProps {
   items: ChecklistItem[]
   isReadOnly: boolean
   onToggleItem: (itemId: string) => void
+
+  /** Mở sẵn danh sách (dùng trong hộp thoại chi tiết) */
+  defaultExpanded?: boolean
 }
 
 
 /** Thanh tiến độ "2/5 bước" trên thẻ deadline; bấm vào để mở danh sách và tích từng bước. */
-export function ChecklistView({ items, isReadOnly, onToggleItem }: ChecklistViewProps) {
-  const [isExpanded, setIsExpanded] = useState(false)
+export function ChecklistView({ items, isReadOnly, onToggleItem, defaultExpanded = false }: ChecklistViewProps) {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded)
 
   if (items.length === 0) {
     return null

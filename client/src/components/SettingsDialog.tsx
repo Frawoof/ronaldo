@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ComponentProps } from 'react'
 import { CloseIcon } from './icons'
 import { NotificationSettings } from './NotificationSettings'
-import { SoundSettings } from './SoundSettings'
+import { MediaSettings } from './MediaSettings'
 import { TagManager } from './TagManager'
 
 
@@ -24,7 +24,7 @@ export function SettingsDialog({ notificationProps, tagManagerProps, onClose }: 
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-black/60 dark:bg-night-900 dark:text-slate-100"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-black/60 dark:bg-night-900 dark:text-slate-100"
     >
       <div className="flex max-h-[90dvh] flex-col">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-night-800">
@@ -42,7 +42,7 @@ export function SettingsDialog({ notificationProps, tagManagerProps, onClose }: 
 
         <div className="flex flex-col gap-8 overflow-y-auto px-5 py-5">
           <NotificationSettings {...notificationProps} />
-          <SoundSettings />
+          <MediaSettings />
           <TagManager {...tagManagerProps} />
         </div>
       </div>

@@ -154,3 +154,28 @@ describe('ưu tiên, tag, lặp lại', () => {
     expect(result.dueAt).toEqual(due(5, 1, 23, 59, 2027))
   })
 })
+
+
+describe('link', () => {
+  it('tách link https khỏi tên', () => {
+    const result = parse('nop bai tap lms windows https://core-lms.utc.edu.vn/login/')
+
+    expect(result.title).toBe('nop bai tap lms windows')
+    expect(result.link).toBe('https://core-lms.utc.edu.vn/login/')
+  })
+
+  it('số trong link không bị hiểu nhầm thành ngày giờ', () => {
+    const result = parse('đề bài https://drive.google.com/file/12/25/9h thứ 6')
+
+    expect(result.link).toBe('https://drive.google.com/file/12/25/9h')
+    expect(result.dueAt).toEqual(due(25, 12, 23, 59))
+  })
+
+  it('bỏ dấu chấm cuối câu dính vào link', () => {
+    expect(parse('xem https://example.com/de-bai.').link).toBe('https://example.com/de-bai')
+  })
+
+  it('http (không an toàn) không được nhận làm link', () => {
+    expect(parse('xem http://example.com').link).toBeNull()
+  })
+})

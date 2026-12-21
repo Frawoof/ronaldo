@@ -18,6 +18,9 @@ export interface QuickAddResult {
   priority: Priority
   tagId: string | null
   recurrence: Recurrence
+
+  /** Link https đầu tiên trong câu, tách ra thành link đính kèm */
+  link: string | null
 }
 
 
@@ -43,7 +46,7 @@ const defaultHourByPeriod: Record<string, number> = {
 }
 
 /** Từ nối thường đứng trước ngày giờ, bỏ đi nếu bị bỏ lơ lửng ở đầu/cuối tên */
-const connectorWords = ['vao luc', 'han chot', 'toi da', 'luc', 'vao', 'truoc', 'han', 'deadline', 'ngay', 'cho', 'nop truoc']
+const connectorWords = ['vao luc', 'han chot', 'toi da', 'luc', 'vao', 'truoc', 'han', 'deadline', 'ngay', 'cho', 'nop truoc', 'link', 'tai', 'o']
 
 const endOfDayHour = 23
 const endOfDayMinute = 59
@@ -165,6 +168,11 @@ export function parseQuickAdd(input: string, now: Date, tags: Tag[]): QuickAddRe
   let hour: number | null = null
   let minute = 0
   let period: string | null = null
+
+
+  // 0. Link https: tách ra TRƯỚC, vì trong link hay có số dễ bị hiểu nhầm thành ngày giờ
+  const linkMatch = scanner.take('https://[^\\s<>"\']+')
+  const link = linkMatch ? input.slice(linkMatch.start, linkMatch.end).replace(/[.,;)]+$/, '') : null
 
 
   // 1. Lặp lại: "mỗi thứ 2" (lặp hằng tuần vào thứ Hai), "hằng tuần", "mỗi tháng"
@@ -289,6 +297,7 @@ export function parseQuickAdd(input: string, now: Date, tags: Tag[]): QuickAddRe
     priority,
     tagId,
     recurrence,
+    link,
   }
 }
 

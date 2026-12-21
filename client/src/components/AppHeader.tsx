@@ -18,13 +18,14 @@ interface AppHeaderProps {
 export function AppHeader({ title, user, theme, onToggleTheme, onOpenSettings, onSignOut }: AppHeaderProps) {
   return (
     <header
-      className="sticky top-0 z-20 border-b border-slate-200 bg-slate-50/90 backdrop-blur dark:border-night-800 dark:bg-night-950/90"
+      className="sticky top-0 z-20 bg-slate-50/80 backdrop-blur-xl dark:bg-night-950/80"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <div className="flex h-16 items-center gap-3 px-4 lg:px-8">
-        <img src="/favicon.svg" alt="" className="size-8 lg:hidden" />
-
-        <h1 className="flex-1 truncate text-xl font-bold">{title}</h1>
+      {/* Chừa chỗ bên trái cho logo nổi (FloatingLogo) */}
+      <div className="flex h-16 items-center gap-2 pl-16 pr-3 lg:h-20 lg:pl-0 lg:pr-6">
+        <h1 key={title} className="card-enter flex-1 truncate text-xl font-bold lg:text-2xl">
+          {title}
+        </h1>
 
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         <button

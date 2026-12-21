@@ -5,13 +5,14 @@ namespace Ronaldo.Api.Security;
 /// </summary>
 public class SecurityHeadersMiddleware(RequestDelegate next)
 {
-    // CSP: chỉ cho chạy script/CSS của chính app; ảnh cho phép thêm ảnh đại diện Google
+    // CSP: chỉ cho chạy script/CSS của chính app; ảnh cho phép thêm ảnh đại diện Google.
+    // "blob:" cho video / GIF / âm thanh người dùng tự chọn từ máy (đọc từ IndexedDB, không qua mạng)
     private const string contentSecurityPolicy =
         "default-src 'self'; " +
         "script-src 'self'; " +
         "style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: https://lh3.googleusercontent.com; " +
-        "media-src 'self'; " +
+        "img-src 'self' data: blob: https://lh3.googleusercontent.com; " +
+        "media-src 'self' blob:; " +
         "connect-src 'self'; " +
         "frame-ancestors 'none'; " +
         "base-uri 'self'; " +

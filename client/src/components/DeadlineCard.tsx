@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import type { Deadline, Urgency } from '../types/deadline'
 import type { Tag } from '../types/tag'
 import { formatCountdown, formatDueDate, getUrgency } from '../utils/dateUtils'
@@ -28,6 +28,10 @@ interface DeadlineCardProps {
   sharedBy: string | null
 
   onToggleDone: (deadline: Deadline) => void
+
+  /** Bấm vào thẻ → mở hộp thoại chi tiết */
+  onOpen: (deadline: Deadline) => void
+
   onToggleChecklistItem: (deadline: Deadline, itemId: string) => void
   onEdit: (deadline: Deadline) => void
   onMoveToTrash: (deadline: Deadline) => void
@@ -54,9 +58,18 @@ export function DeadlineCard(props: DeadlineCardProps) {
   const hasMeta = tag !== null || isHighPriority || deadline.recurrence !== 'none' || isShared
 
 
+  // Bấm chỗ trống trên thẻ → mở chi tiết; bấm vào nút / link bên trong thì để nút đó tự xử lý
+  const openUnlessInteractive = (event: MouseEvent<HTMLElement>) => {
+    if (!(event.target as HTMLElement).closest('button, a, input')) {
+      props.onOpen(deadline)
+    }
+  }
+
+
   return (
     <article
-      className={`flex items-start gap-3 rounded-xl border border-l-4 border-y-slate-200 border-r-slate-200 bg-white p-4 shadow-sm dark:border-y-night-800 dark:border-r-night-800 dark:bg-night-900 ${styles.border}`}
+      onClick={openUnlessInteractive}
+      className={`card-enter flex cursor-pointer items-start gap-3 rounded-2xl border border-l-4 border-y-slate-200 border-r-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg dark:border-y-night-800 dark:border-r-night-800 dark:bg-night-900 dark:hover:shadow-black/40 ${styles.border}`}
     >
       {/* Deadline được chia sẻ: chỉ xem nên không có vòng tròn đánh dấu xong */}
       {!isInTrash && !isShared && (
@@ -98,10 +111,15 @@ export function DeadlineCard(props: DeadlineCardProps) {
           </div>
         )}
 
-        <h3
-          className={`break-words font-semibold ${isDone ? 'text-slate-400 line-through' : ''} ${deadline.priority === 'low' && !isDone ? 'text-slate-500 dark:text-slate-400' : ''}`}
-        >
-          {deadline.title}
+        {/* Tên là nút để mở bằng bàn phím (Tab + Enter) */}
+        <h3>
+          <button
+            type="button"
+            onClick={() => props.onOpen(deadline)}
+            className={`break-words text-left font-semibold ${isDone ? 'text-slate-400 line-through' : ''} ${deadline.priority === 'low' && !isDone ? 'text-slate-500 dark:text-slate-400' : ''}`}
+          >
+            {deadline.title}
+          </button>
         </h3>
 
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

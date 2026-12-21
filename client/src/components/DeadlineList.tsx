@@ -13,6 +13,7 @@ interface DeadlineListProps {
   /** Tên người chia sẻ, null nếu là deadline của mình */
   findSharedBy: (deadlineId: string) => string | null
   onToggleDone: (deadline: Deadline) => void
+  onOpen: (deadline: Deadline) => void
   onToggleChecklistItem: (deadline: Deadline, itemId: string) => void
   onEdit: (deadline: Deadline) => void
   onMoveToTrash: (deadline: Deadline) => void

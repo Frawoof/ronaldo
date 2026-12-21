@@ -118,3 +118,45 @@ export const ChevronDownIcon = (props: IconProps) => (
     <path d="M6 9l6 6 6-6" />
   </BaseIcon>
 )
+
+export const TodayIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <rect x="3" y="4" width="18" height="17" rx="3" />
+    <path d="M8 2v4M16 2v4M3 10h18" />
+    <circle cx="12" cy="15.5" r="2" fill="currentColor" stroke="none" />
+  </BaseIcon>
+)
+
+export const WeekIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <rect x="3" y="4" width="18" height="17" rx="3" />
+    <path d="M8 2v4M16 2v4M3 10h18M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2" />
+  </BaseIcon>
+)
+
+export const ListIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none" />
+  </BaseIcon>
+)
+
+export const ChartIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
+  </BaseIcon>
+)
+
+export const VolumeOnIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+  </BaseIcon>
+)
+
+export const VolumeOffIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M4 9v6h4l5 4V5L8 9H4zM17 9l5 5M22 9l-5 5" />
+  </BaseIcon>
+)

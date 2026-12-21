@@ -38,7 +38,7 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
     title: parsed.title,
     dueAt: dueAt.toISOString(),
     note: null,
-    link: null,
+    link: parsed.link,
     priority: parsed.priority,
     tagId: parsed.tagId,
     recurrence: parsed.recurrence,
@@ -97,6 +97,10 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
           {parsed.priority === 'high' && <span className="font-medium text-red-600 dark:text-red-400">Ưu tiên cao</span>}
 
           {parsed.recurrence !== 'none' && <span className="text-slate-500 dark:text-slate-400">↻ {recurrenceLabel}</span>}
+
+          {parsed.link && (
+            <span className="max-w-48 truncate text-sky-600 dark:text-sky-400">🔗 {new URL(parsed.link).hostname}</span>
+          )}
 
           <button
             type="button"

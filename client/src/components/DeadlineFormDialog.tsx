@@ -65,7 +65,7 @@ export function DeadlineFormDialog({
 
   // Sửa deadline đã có ghi chú / link / checklist thì mở sẵn phần chi tiết
   const [showDetails] = useState(
-    () => Boolean(editingDeadline?.note || editingDeadline?.link || editingDeadline?.checklist.length || draft?.note || draft?.link),
+    () => Boolean(editingDeadline?.note || editingDeadline?.checklist.length || draft?.note),
   )
 
 
@@ -169,6 +169,18 @@ export function DeadlineFormDialog({
             />
           </Field>
 
+          <Field label="Link đính kèm" error={errors.link}>
+            <input
+              type="url"
+              inputMode="url"
+              aria-label="Link đính kèm"
+              value={values.link}
+              onChange={(event) => updateField('link', event.target.value)}
+              placeholder="https://..."
+              className={inputClass}
+            />
+          </Field>
+
           <Field label="Tag / môn học">
             <TagPicker
               tags={tags}
@@ -208,7 +220,7 @@ export function DeadlineFormDialog({
 
           <details open={showDetails} className="group rounded-lg border border-slate-200 dark:border-night-800">
             <summary className="cursor-pointer select-none px-4 py-3 font-medium text-slate-600 dark:text-slate-300">
-              Thêm chi tiết: các bước nhỏ, ghi chú, link
+              Thêm chi tiết: các bước nhỏ, ghi chú
             </summary>
 
             <div className="flex flex-col gap-5 px-4 pb-4">
@@ -227,17 +239,6 @@ export function DeadlineFormDialog({
                 />
               </Field>
 
-              <Field label="Link đính kèm" error={errors.link}>
-                <input
-                  type="url"
-                  inputMode="url"
-                  aria-label="Link đính kèm"
-                  value={values.link}
-                  onChange={(event) => updateField('link', event.target.value)}
-                  placeholder="https://..."
-                  className={inputClass}
-                />
-              </Field>
             </div>
           </details>
         </div>
