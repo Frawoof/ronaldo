@@ -93,8 +93,8 @@ public static class PushEndpoints
             Body: "Ronaldo sẽ nhắc bạn trước mỗi deadline.",
             Tag: "test");
 
-        var deliveredCount = await pushSender.SendToUserAsync(db, currentUser.UserId, message);
+        var result = await pushSender.SendToUserAsync(db, currentUser.UserId, message);
 
-        return Results.Ok(new { deliveredCount });
+        return Results.Ok(new { deliveredCount = result.DeliveredCount, failures = result.Failures });
     }
 }

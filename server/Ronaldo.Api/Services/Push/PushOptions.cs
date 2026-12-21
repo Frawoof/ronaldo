@@ -17,4 +17,19 @@ public class PushOptions
     public string Subject { get; set; } = "mailto:admin@example.com";
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(PublicKey) && !string.IsNullOrWhiteSpace(PrivateKey);
+
+
+    /// <summary>
+    /// Dịch vụ push bắt buộc Subject dạng "mailto:..." hoặc "https://...".
+    /// Lỡ chỉ nhập email (rất hay gặp) thì tự thêm "mailto:" thay vì để gửi thất bại.
+    /// </summary>
+    public static string NormalizeSubject(string subject)
+    {
+        var trimmed = subject.Trim();
+
+        var hasValidPrefix = trimmed.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+        return !hasValidPrefix && trimmed.Contains('@') ? $"mailto:{trimmed}" : trimmed;
+    }
 }

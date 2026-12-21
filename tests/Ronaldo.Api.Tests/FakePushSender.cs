@@ -16,11 +16,11 @@ public class FakePushSender : IPushNotificationSender
     public bool IsConfigured => false;
 
 
-    public Task<int> SendToUserAsync(AppDbContext db, Guid userId, PushMessage message, CancellationToken cancellationToken = default)
+    public Task<PushSendResult> SendToUserAsync(AppDbContext db, Guid userId, PushMessage message, CancellationToken cancellationToken = default)
     {
         SentMessages.Enqueue((userId, message));
 
-        return Task.FromResult(1);
+        return Task.FromResult(new PushSendResult(1, []));
     }
 
 

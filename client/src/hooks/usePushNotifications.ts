@@ -114,10 +114,11 @@ export function usePushNotifications() {
     setErrorMessage(null)
 
     try {
-      const { deliveredCount } = await pushApi.sendTestNotification()
+      const { deliveredCount, failures } = await pushApi.sendTestNotification()
 
       if (deliveredCount === 0) {
-        setErrorMessage('Chưa gửi được tới thiết bị nào. Thử tắt rồi bật lại thông báo.')
+        const reason = failures.length > 0 ? ` Lý do: ${failures.join(' | ')}` : ''
+        setErrorMessage(`Chưa gửi được tới thiết bị nào.${reason}`)
       }
     } catch (error) {
       setErrorMessage((error as Error).message)

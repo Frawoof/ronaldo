@@ -7,12 +7,19 @@ using WebPush;
 
 namespace Ronaldo.Api.Services.Push;
 
+/// <summary>
+/// Kết quả gửi: số thiết bị nhận được, và lý do lỗi của từng thiết bị không nhận được
+/// (không chứa khóa bí mật, an toàn để hiện cho người dùng).
+/// </summary>
+public record PushSendResult(int DeliveredCount, IReadOnlyList<string> Failures);
+
+
 public interface IPushNotificationSender
 {
     bool IsConfigured { get; }
 
-    /// <summary>Gửi tới mọi thiết bị đã bật thông báo của người dùng. Trả về số thiết bị nhận được.</summary>
-    Task<int> SendToUserAsync(AppDbContext db, Guid userId, PushMessage message, CancellationToken cancellationToken = default);
+    /// <summary>Gửi tới mọi thiết bị đã bật thông báo của người dùng.</summary>
+    Task<PushSendResult> SendToUserAsync(AppDbContext db, Guid userId, PushMessage message, CancellationToken cancellationToken = default);
 }
 
 
@@ -36,7 +43,7 @@ public class PushNotificationSender(
     public bool IsConfigured => options.IsConfigured;
 
 
-    public async Task<int> SendToUserAsync(
+    public async Task<PushSendResult> SendToUserAsync(
         AppDbContext db,
         Guid userId,
         PushMessage message,
@@ -44,7 +51,7 @@ public class PushNotificationSender(
     {
         if (!IsConfigured)
         {
-            return 0;
+            return new PushSendResult(0, ["Máy chủ chưa cấu hình khóa VAPID."]);
         }
 
         // Có thể chạy từ service ngầm (không có người đăng nhập) nên lọc user bằng tay
@@ -53,7 +60,16 @@ public class PushNotificationSender(
             .Where(device => device.UserId == userId)
             .ToListAsync(cancellationToken);
 
-        var vapidDetails = new VapidDetails(options.Subject, options.PublicKey, options.PrivateKey);
+        if (devices.Count == 0)
+        {
+            return new PushSendResult(0, ["Chưa có thiết bị nào bật thông báo."]);
+        }
+
+        // Cắt khoảng trắng thừa do copy/dán khóa
+        var vapidDetails = new VapidDetails(
+            PushOptions.NormalizeSubject(options.Subject),
+            options.PublicKey.Trim(),
+            options.PrivateKey.Trim());
         var payload = JsonSerializer.Serialize(message, jsonOptions);
 
         var sendOptions = new Dictionary<string, object>
@@ -63,6 +79,7 @@ public class PushNotificationSender(
         };
 
         var deliveredCount = 0;
+        var failures = new List<string>();
 
 
         foreach (var device in devices)
@@ -78,16 +95,25 @@ public class PushNotificationSender(
             {
                 // Thiết bị không còn nhận thông báo nữa
                 db.PushDevices.Remove(device);
+                failures.Add("Thiết bị đã hủy đăng ký nhận thông báo (đã gỡ khỏi danh sách).");
+            }
+            catch (WebPushException exception)
+            {
+                // Dịch vụ push từ chối: 401/403 thường là khóa VAPID sai hoặc đã đổi khóa
+                var reason = $"Dịch vụ push trả lỗi {(int)exception.StatusCode} {exception.StatusCode}";
+                logger.LogWarning(exception, "{Reason} cho thiết bị {DeviceId}", reason, device.Id);
+                failures.Add(reason);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                // Lỗi tạm thời của dịch vụ push: ghi log, lần sau thử lại
+                // Thường là cấu hình sai (Subject không phải "mailto:...", khóa sai định dạng) hoặc lỗi mạng
                 logger.LogWarning(exception, "Gửi thông báo tới thiết bị {DeviceId} thất bại", device.Id);
+                failures.Add($"{exception.GetType().Name}: {exception.Message}");
             }
         }
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return deliveredCount;
+        return new PushSendResult(deliveredCount, failures);
     }
 }

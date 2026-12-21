@@ -116,4 +116,16 @@ public class ReminderLogicTests
         Assert.Equal("45 phút", VietnameseText.FormatDuration(TimeSpan.FromMinutes(45)));
         Assert.Equal("1 phút", VietnameseText.FormatDuration(TimeSpan.FromSeconds(5)));
     }
+
+
+    // ---------- Cấu hình push ----------
+
+    [Theory]
+    [InlineData("me@gmail.com", "mailto:me@gmail.com")]
+    [InlineData("  mailto:me@gmail.com ", "mailto:me@gmail.com")]
+    [InlineData("https://ronaldo.onrender.com", "https://ronaldo.onrender.com")]
+    public void PushSubjectGetsMailtoPrefixWhenMissing(string input, string expected)
+    {
+        Assert.Equal(expected, PushOptions.NormalizeSubject(input));
+    }
 }

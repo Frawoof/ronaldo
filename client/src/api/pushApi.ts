@@ -29,6 +29,14 @@ export function removePushSubscription(endpoint: string): Promise<void> {
 }
 
 
-export function sendTestNotification(): Promise<{ deliveredCount: number }> {
-  return request<{ deliveredCount: number }>('POST', '/api/push/test')
+export interface TestNotificationResult {
+  deliveredCount: number
+
+  /** Lý do lỗi của từng thiết bị không nhận được */
+  failures: string[]
+}
+
+
+export function sendTestNotification(): Promise<TestNotificationResult> {
+  return request<TestNotificationResult>('POST', '/api/push/test')
 }
