@@ -14,7 +14,14 @@ public static class AuthEndpoints
     {
         // Mở trang đăng nhập Google; xong thì quay về trang chủ
         app.MapGet("/login", () => Results.Challenge(
-                new AuthenticationProperties { RedirectUri = "/" },
+                new AuthenticationProperties
+                {
+                    RedirectUri = "/",
+
+                    // Giữ đăng nhập sau khi đóng app. Thiếu dòng này thì cookie không có hạn,
+                    // trình duyệt xóa ngay khi đóng app (thời hạn 30 ngày đặt ở AuthSetup)
+                    IsPersistent = true,
+                },
                 [GoogleDefaults.AuthenticationScheme]))
             .AllowAnonymous();
 
