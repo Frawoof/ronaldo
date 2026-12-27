@@ -21,6 +21,7 @@ public static class TagEndpoints
         group.MapGet("/", GetTags);
         group.MapPost("/", CreateTag);
         group.MapPut("/{id:guid}", UpdateTag);
+        group.MapPut("/{id:guid}/grades", SaveGrades);
         group.MapDelete("/{id:guid}", DeleteTag);
 
         return group;
@@ -105,7 +106,43 @@ public static class TagEndpoints
 
 
     /// <summary>
-    /// Xóa tag; các deadline và note đang gắn tag này chỉ mất tag (database tự đặt TagId = null).
+    /// Lưu cả bảng điểm của môn (thay bảng cũ). Phép tính điểm làm ở client.
+    /// </summary>
+    private static async Task<IResult> SaveGrades(Guid id, SaveGradesRequest request, AppDbContext db)
+    {
+        var errors = SaveGradesRequestValidator.Validate(request);
+
+        if (errors.Count > 0)
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        var tag = await db.Tags.SingleOrDefaultAsync(t => t.Id == id);
+
+        if (tag is null)
+        {
+            return Results.NotFound();
+        }
+
+        tag.Grades = (request.Grades ?? [])
+            .Select(item => new GradeItem
+            {
+                Id = item.Id ?? Guid.NewGuid(),
+                Name = item.Name!.Trim(),
+                Weight = decimal.Round(item.Weight, 2),
+                Score = item.Score is null ? null : decimal.Round(item.Score.Value, 2),
+            })
+            .ToList();
+
+        tag.TargetScore = request.TargetScore is null ? null : decimal.Round(request.TargetScore.Value, 2);
+        await db.SaveChangesAsync();
+
+        return Results.Ok(TagResponse.FromEntity(tag));
+    }
+
+
+    /// <summary>
+    /// Xóa tag kèm bảng điểm của nó; các deadline và note đang gắn tag này chỉ mất tag (database tự đặt TagId = null).
     /// </summary>
     private static async Task<IResult> DeleteTag(Guid id, AppDbContext db)
     {

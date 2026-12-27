@@ -7,8 +7,8 @@ import { parseQuickAdd, toSearchable } from './quickAddParser'
 const now = new Date(2026, 11, 21, 10, 0)
 
 const tags: Tag[] = [
-  { id: 'tag-csdl', name: 'CSDL', color: '#3b82f6' },
-  { id: 'tag-web', name: 'Lập trình web', color: '#22c55e' },
+  { id: 'tag-csdl', name: 'CSDL', color: '#3b82f6', grades: [], targetScore: null },
+  { id: 'tag-web', name: 'Lập trình web', color: '#22c55e', grades: [], targetScore: null },
 ]
 
 

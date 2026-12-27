@@ -31,7 +31,7 @@ ronaldo/
 │   ├── api/                    Hàm gọi API
 │   ├── hooks/                  State: user, deadline, tag, note, cài đặt, thông báo, đồng bộ
 │   ├── components/             Thẻ deadline, form, thanh tab, video...
-│   │   └── notes/              Mục Ghi chú: danh sách môn, thẻ note, ô soạn note
+│   │   └── notes/              Mục Ghi chú: danh sách môn, thẻ note, ô soạn note, bảng điểm
 │   ├── pages/                  Trang đăng nhập, trang danh sách
 │   ├── utils/                  Ngày giờ, lọc danh sách, gõ nhanh, thống kê, nhận chia sẻ (có *.test.ts)
 │   └── types/                  Kiểu dữ liệu
@@ -221,8 +221,17 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 - Note đã ghim luôn ở trên; phần còn lại xếp theo Mới sửa gần nhất · Tên A → Z · Tự kéo thả.
 - Ghi chú viết trong deadline của môn hiện ở cuối trang môn, bấm vào thì mở deadline đó.
 - Note đã ghim của môn hiện luôn trong chi tiết các deadline thuộc môn đó.
-- Xóa tag không làm mất note: note chuyển sang nhóm Chung.
+- Xóa tag không làm mất note: note chuyển sang nhóm Chung. Bảng điểm của môn thì mất theo tag (app hỏi lại trước).
 - Note đã xóa nằm trong Thùng rác 30 ngày, khôi phục được về đúng môn cũ (môn đã bị xóa thì về nhóm Chung).
+
+
+## Bảng điểm của môn
+
+- Mở một môn trong mục Ghi chú, bấm **Tính điểm môn này**. Mỗi cột điểm có tên, phần trăm và điểm hệ 10 (để trống nếu chưa có điểm).
+- Nhập điểm muốn đạt, app báo các cột còn lại cần bao nhiêu. Số này làm tròn **lên** 0.1, để thi đúng số đó là chắc chắn đạt.
+- Gõ tới đâu tính tới đó, chưa bấm Lưu thì chưa thay đổi gì, nên thử "nếu được 9 thì sao" thoải mái.
+- Tổng phần trăm phải đủ 100 mới tính (lệch tối đa 0.1, để ba cột 33.3% vẫn dùng được).
+- Phép tính ở `client/src/utils/gradeCalculator.ts`; server chỉ lưu (cột JSON `Grades` trong bảng `Tags`).
 
 
 ## Gõ nhanh và nhận chia sẻ từ app khác
@@ -252,3 +261,4 @@ Thư mục này bị `.gitignore` bỏ qua; muốn file lên bản deploy thì t
 - [x] v3: gõ nhanh một dòng, nhận nội dung từ app khác, chia sẻ deadline (chỉ xem), thống kê kiểu cầu thủ,
       hiệu ứng + tiếng SIUUU
 - [x] Ghi chú theo môn: nhiều note nhỏ, tìm kiếm, ghim, kéo thả đổi thứ tự
+- [x] Bảng điểm của môn: cần thi bao nhiêu để đạt điểm mong muốn

@@ -84,6 +84,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             tag.Property(t => t.Name).HasMaxLength(50);
             tag.Property(t => t.Color).HasMaxLength(7);
+            tag.Property(t => t.TargetScore).HasPrecision(4, 2);
+
+            // Bảng điểm lưu thành một cột JSON, giống checklist của Deadline
+            tag.OwnsMany(t => t.Grades, grades =>
+            {
+                grades.ToJson();
+            });
 
             tag.HasIndex(t => new { t.UserId, t.Name }).IsUnique();
 

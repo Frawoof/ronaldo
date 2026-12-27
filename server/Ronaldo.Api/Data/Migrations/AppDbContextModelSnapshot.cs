@@ -297,6 +297,10 @@ namespace Ronaldo.Api.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<decimal?>("TargetScore")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -408,6 +412,36 @@ namespace Ronaldo.Api.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsMany("Ronaldo.Api.Models.GradeItem", "Grades", b1 =>
+                        {
+                            b1.Property<Guid>("TagId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<Guid>("Id");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<decimal?>("Score");
+
+                            b1.Property<decimal>("Weight");
+
+                            b1.HasKey("TagId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Tags");
+
+                            b1
+                                .ToJson("Grades")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TagId");
+                        });
+
+                    b.Navigation("Grades");
                 });
 #pragma warning restore 612, 618
         }

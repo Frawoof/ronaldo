@@ -6,9 +6,9 @@ namespace Ronaldo.Api.Contracts;
 public record SaveTagRequest(string Name, string Color);
 
 
-public record TagResponse(Guid Id, string Name, string Color)
+public record TagResponse(Guid Id, string Name, string Color, List<GradeItem> Grades, decimal? TargetScore)
 {
-    public static TagResponse FromEntity(Tag tag) => new(tag.Id, tag.Name, tag.Color);
+    public static TagResponse FromEntity(Tag tag) => new(tag.Id, tag.Name, tag.Color, tag.Grades, tag.TargetScore);
 }
 
 

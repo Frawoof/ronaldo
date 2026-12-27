@@ -1,4 +1,4 @@
-import type { SaveTagInput, Tag } from '../types/tag'
+import type { SaveGradesInput, SaveTagInput, Tag } from '../types/tag'
 import { request } from './httpClient'
 
 
@@ -17,6 +17,11 @@ export function createTag(input: SaveTagInput): Promise<Tag> {
 
 export function updateTag(id: string, input: SaveTagInput): Promise<Tag> {
   return request<Tag>('PUT', `${basePath}/${id}`, input)
+}
+
+
+export function saveGrades(id: string, input: SaveGradesInput): Promise<Tag> {
+  return request<Tag>('PUT', `${basePath}/${id}/grades`, input)
 }
 
 

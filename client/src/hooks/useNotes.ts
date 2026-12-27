@@ -3,15 +3,13 @@ import { UnauthorizedError } from '../api/httpClient'
 import * as notesApi from '../api/notesApi'
 import type { SaveNoteInput, SubjectNote } from '../types/note'
 import { readCache, writeCache } from '../utils/offlineCache'
+import { useDrafts } from './useDrafts'
 
 
 const cacheKey = 'notes'
 
 
-/**
- * Note theo môn học, và các bản đang gõ dở.
- * Bản gõ dở giữ ở đây (không giữ trong ô soạn), nên chuyển sang môn hay tab khác rồi quay lại vẫn còn.
- */
+/** Note theo môn học, và các bản đang gõ dở. */
 export function useNotes(onUnauthorized: () => void) {
   const [cachedNotes] = useState(() => readCache<SubjectNote[]>(cacheKey))
 
@@ -21,7 +19,7 @@ export function useNotes(onUnauthorized: () => void) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   /** Khóa: id của note đang sửa, hoặc "new:<id môn>" cho note mới */
-  const [drafts, setDrafts] = useState<Record<string, SaveNoteInput>>({})
+  const { drafts, setDraft, closeDraft } = useDrafts<SaveNoteInput>()
 
 
   useEffect(() => {
@@ -88,23 +86,6 @@ export function useNotes(onUnauthorized: () => void) {
 
   const removeFromTrash = (id: string) => {
     setTrashedNotes((current) => current.filter((note) => note.id !== id))
-  }
-
-
-  // ---------- Bản đang gõ dở ----------
-
-  const setDraft = (key: string, draft: SaveNoteInput) => {
-    setDrafts((current) => ({ ...current, [key]: draft }))
-  }
-
-
-  const closeDraft = (key: string) => {
-    setDrafts((current) => {
-      const next = { ...current }
-      delete next[key]
-
-      return next
-    })
   }
 
 

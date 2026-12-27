@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as tagsApi from '../api/tagsApi'
-import type { SaveTagInput, Tag } from '../types/tag'
+import type { SaveGradesInput, SaveTagInput, Tag } from '../types/tag'
 import { readCache, writeCache } from '../utils/offlineCache'
 
 
 const cacheKey = 'tags'
+
+
+/** Bản sao lưu trên máy từ trước khi có bảng điểm thì thiếu hai trường này. */
+function readCachedTags(): Tag[] {
+  const cachedTags = readCache<Tag[]>(cacheKey) ?? []
+
+  return cachedTags.map((tag) => ({ ...tag, grades: tag.grades ?? [], targetScore: tag.targetScore ?? null }))
+}
 
 
 /**
@@ -12,7 +20,7 @@ const cacheKey = 'tags'
  * Lỗi được trả về cho nơi gọi tự hiển thị (form, cài đặt).
  */
 export function useTags() {
-  const [tags, setTags] = useState<Tag[]>(() => readCache<Tag[]>(cacheKey) ?? [])
+  const [tags, setTags] = useState<Tag[]>(readCachedTags)
 
 
   const saveTags = (nextTags: Tag[]) => {
@@ -55,6 +63,14 @@ export function useTags() {
   }
 
 
+  const saveGrades = async (id: string, input: SaveGradesInput): Promise<Tag> => {
+    const updated = await tagsApi.saveGrades(id, input)
+    saveTags(tags.map((tag) => (tag.id === id ? updated : tag)))
+
+    return updated
+  }
+
+
   const deleteTag = async (id: string): Promise<void> => {
     await tagsApi.deleteTag(id)
     saveTags(tags.filter((tag) => tag.id !== id))
@@ -64,5 +80,5 @@ export function useTags() {
   const findTag = (id: string | null) => tags.find((tag) => tag.id === id) ?? null
 
 
-  return { tags, reloadTags, createTag, updateTag, deleteTag, findTag }
+  return { tags, reloadTags, createTag, updateTag, saveGrades, deleteTag, findTag }
 }

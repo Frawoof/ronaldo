@@ -22,6 +22,7 @@ import { TagFilterBar } from '../components/TagFilterBar'
 import { UndoToast } from '../components/UndoToast'
 import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDeadlines } from '../hooks/useDeadlines'
+import { useDrafts } from '../hooks/useDrafts'
 import { useNotes } from '../hooks/useNotes'
 import { useNow } from '../hooks/useNow'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -39,6 +40,7 @@ import { celebrateNewItem } from '../utils/confetti'
 import { confirmDeleteTag } from '../utils/confirmDeleteTag'
 import { countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { sortOptions } from '../utils/deadlineOptions'
+import type { GradeDraft } from '../utils/gradeDraft'
 import { noteHeading, pinnedNotesOf } from '../utils/noteFilters'
 import { readSavedNoteSort } from '../utils/noteOptions'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
@@ -81,6 +83,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const deadlines = useDeadlines(onUnauthorized)
   const tagStore = useTags()
   const noteStore = useNotes(onUnauthorized)
+  const gradeDrafts = useDrafts<GradeDraft>()
   const push = usePushNotifications()
   const settingsStore = useSettings()
   const shared = useSharedDeadlines()
@@ -356,9 +359,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   /** Xóa tag ngay trên hàng lọc tag (có hỏi lại trước). */
   const handleDeleteTag = async (tagId: string) => {
-    const tag = tagStore.tags.find((item) => item.id === tagId)
+    const tag = tagStore.findTag(tagId)
 
-    if (!confirmDeleteTag(tag?.name ?? '')) {
+    if (!tag || !confirmDeleteTag(tag)) {
       return
     }
 
@@ -517,6 +520,8 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
               store={noteStore}
               tags={tagStore.tags}
               onCreateTag={tagStore.createTag}
+              gradeDrafts={gradeDrafts}
+              onSaveGrades={tagStore.saveGrades}
               deadlines={deadlines.activeDeadlines}
               now={now}
               openSubjectId={openSubjectId}

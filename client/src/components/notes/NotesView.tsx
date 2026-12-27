@@ -1,13 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import type { DraftStore } from '../../hooks/useDrafts'
 import type { NoteStore } from '../../hooks/useNotes'
 import type { Deadline } from '../../types/deadline'
 import type { NoteSortMode, SubjectNote } from '../../types/note'
-import type { SaveTagInput, Tag } from '../../types/tag'
+import type { SaveGradesInput, SaveTagInput, Tag } from '../../types/tag'
+import type { GradeDraft } from '../../utils/gradeDraft'
 import { generalSubjectId, groupBySubject, matchesSearch, sortNotes } from '../../utils/noteFilters'
 import { noteSortOptions, readSavedNoteSort, saveNoteSort } from '../../utils/noteOptions'
 import { BackIcon, CloseIcon, PlusIcon, SearchIcon } from '../icons'
 import { SortSelect } from '../SortSelect'
 import { DeadlineNoteList } from './DeadlineNoteList'
+import { GradePanel } from './GradePanel'
 import { NoteCard } from './NoteCard'
 import { NoteEditor } from './NoteEditor'
 import { NoteList, type NoteDragProps } from './NoteList'
@@ -18,6 +21,10 @@ interface NotesViewProps {
   store: NoteStore
   tags: Tag[]
   onCreateTag: (input: SaveTagInput) => Promise<Tag>
+
+  /** Bảng điểm đang sửa dở, theo id môn */
+  gradeDrafts: DraftStore<GradeDraft>
+  onSaveGrades: (tagId: string, input: SaveGradesInput) => Promise<unknown>
 
   /** Deadline của mình, để hiện cả ghi chú viết trong deadline */
   deadlines: Deadline[]
@@ -38,7 +45,7 @@ interface NotesViewProps {
  * Gõ vào ô tìm kiếm thì tìm trong tất cả các môn (hoặc trong môn đang mở).
  */
 export function NotesView(props: NotesViewProps) {
-  const { store, tags, deadlines, now, openSubjectId, onOpenSubject } = props
+  const { store, tags, gradeDrafts, deadlines, now, openSubjectId, onOpenSubject } = props
 
   const [query, setQuery] = useState('')
   const [sortMode, setSortMode] = useState<NoteSortMode>(readSavedNoteSort)
@@ -49,6 +56,9 @@ export function NotesView(props: NotesViewProps) {
 
   // Môn đang mở bị xóa (ở thiết bị khác) thì quay về danh sách môn
   const openSubject = subjects.find((subject) => subject.id === openSubjectId) ?? null
+
+  // Nhóm "Chung" không phải một môn nên không có bảng điểm
+  const openTag = openSubject?.tag ?? null
 
   const isSearching = query.trim() !== ''
   const searchedSubjects = openSubject ? [openSubject] : subjects
@@ -195,6 +205,18 @@ export function NotesView(props: NotesViewProps) {
             <span className="truncate">{openSubject.tag?.name ?? 'Chung'}</span>
           </h2>
         </div>
+      )}
+
+
+      {openTag && !isSearching && (
+        <GradePanel
+          key={openTag.id}
+          tag={openTag}
+          draft={gradeDrafts.drafts[openTag.id]}
+          onChangeDraft={(draft) => gradeDrafts.setDraft(openTag.id, draft)}
+          onDiscardDraft={() => gradeDrafts.closeDraft(openTag.id)}
+          onSave={(input) => props.onSaveGrades(openTag.id, input)}
+        />
       )}
 
 

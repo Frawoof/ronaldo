@@ -61,8 +61,8 @@ describe('tìm kiếm', () => {
 
 describe('gom theo môn', () => {
   const tags = [
-    { id: 'a', name: 'Môn A', color: '#3b82f6' },
-    { id: 'b', name: 'Môn B', color: '#22c55e' },
+    { id: 'a', name: 'Môn A', color: '#3b82f6', grades: [], targetScore: null },
+    { id: 'b', name: 'Môn B', color: '#22c55e', grades: [], targetScore: null },
   ]
 
   it('note và deadline có ghi chú về đúng môn; tag đã xóa thì vào Chung', () => {

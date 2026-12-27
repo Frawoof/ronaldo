@@ -33,7 +33,7 @@ export function TagManager({ tags, onUpdateTag, onDeleteTag }: TagManagerProps) 
 
 
   const remove = async (tag: Tag) => {
-    if (!confirmDeleteTag(tag.name)) {
+    if (!confirmDeleteTag(tag)) {
       return
     }
 
