@@ -38,7 +38,8 @@ import { celebrateNewItem } from '../utils/confetti'
 import { confirmDeleteTag } from '../utils/confirmDeleteTag'
 import { countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { sortOptions } from '../utils/deadlineOptions'
-import { noteHeading } from '../utils/noteFilters'
+import { noteHeading, pinnedNotesOf } from '../utils/noteFilters'
+import { readSavedNoteSort } from '../utils/noteOptions'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
 import { playSiuuu, setCustomSoundUrl } from '../utils/siuuuSound'
 import { viewLabels } from '../utils/viewLabels'
@@ -94,6 +95,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   // Môn đang mở trong mục Ghi chú; giữ ở đây để sang tab khác rồi quay lại vẫn đúng chỗ
   const [openSubjectId, setOpenSubjectId] = useState<string | null>(null)
+
+  // Tăng lên để dựng lại mục Ghi chú, xóa chữ đang tìm dở
+  const [notesViewKey, setNotesViewKey] = useState(0)
   const [celebrationId, setCelebrationId] = useState<number | null>(null)
 
   // Hiệu ứng đang chạy trên từng thẻ (theo id deadline)
@@ -388,7 +392,19 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const detailSharedBy = detailDeadline ? (shared.ownerNameById.get(detailDeadline.id) ?? null) : null
   const isDetailInTrash = detailDeadline?.deletedAt != null
 
+  const detailTag = detailDeadline ? tagStore.findTag(detailDeadline.tagId) : null
+
   const closeDetail = () => setDetailDeadlineId(null)
+
+
+  /** Từ chi tiết deadline → sang mục Ghi chú, mở đúng môn đó. */
+  const openSubjectNotes = (tagId: string) => {
+    closeDetail()
+    setNotesViewKey((current) => current + 1)
+    setOpenSubjectId(tagId)
+    setCurrentView('notes')
+    window.scrollTo({ top: 0 })
+  }
 
   /** Đóng hộp thoại chi tiết rồi mới làm việc khác (mở form sửa, chia sẻ...) */
   const closeDetailThen = (action: () => void) => () => {
@@ -467,6 +483,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
           {isNotesView && (
             <NotesView
+              key={notesViewKey}
               store={noteStore}
               tags={tagStore.tags}
               onCreateTag={tagStore.createTag}
@@ -544,8 +561,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       {detailDeadline && (
         <DeadlineDetailDialog
           deadline={detailDeadline}
-          tag={tagStore.findTag(detailDeadline.tagId)}
+          tag={detailTag}
           now={now}
+          pinnedNotes={pinnedNotesOf(detailTag, noteStore.notes, readSavedNoteSort())}
+          onOpenSubjectNotes={(tag) => openSubjectNotes(tag.id)}
           sharedBy={detailSharedBy}
           isReadOnly={detailSharedBy !== null || isDetailInTrash}
           actions={buildDetailActions(detailDeadline)}

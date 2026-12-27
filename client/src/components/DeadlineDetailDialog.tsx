@@ -2,12 +2,14 @@ import { format } from 'date-fns'
 import { vi } from 'date-fns/locale'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Deadline } from '../types/deadline'
+import type { SubjectNote } from '../types/note'
 import type { Tag } from '../types/tag'
 import { formatCountdown, getUrgency } from '../utils/dateUtils'
 import { priorityOptions, recurrenceOptions, reminderOptions } from '../utils/deadlineOptions'
 import { linkify } from '../utils/linkify'
 import { ChecklistView } from './ChecklistView'
 import { CloseIcon, FlagIcon, LinkIcon, RepeatIcon } from './icons'
+import { PinnedNotes } from './notes/PinnedNotes'
 import { TagBadge } from './TagBadge'
 
 
@@ -23,6 +25,10 @@ interface DeadlineDetailDialogProps {
   deadline: Deadline
   tag: Tag | null
   now: Date
+
+  /** Note đã ghim của môn này; rỗng thì ẩn cả phần đó */
+  pinnedNotes: SubjectNote[]
+  onOpenSubjectNotes: (tag: Tag) => void
 
   /** Có giá trị = người khác chia sẻ cho mình */
   sharedBy: string | null
@@ -158,6 +164,13 @@ export function DeadlineDetailDialog(props: DeadlineDetailDialogProps) {
           {deadline.note && (
             <DetailSection title="Ghi chú">
               <p className="whitespace-pre-line break-words leading-relaxed">{linkify(deadline.note)}</p>
+            </DetailSection>
+          )}
+
+
+          {tag && props.pinnedNotes.length > 0 && (
+            <DetailSection title="Note đã ghim của môn">
+              <PinnedNotes notes={props.pinnedNotes} tag={tag} onOpenSubject={() => props.onOpenSubjectNotes(tag)} />
             </DetailSection>
           )}
 

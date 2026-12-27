@@ -71,6 +71,18 @@ export function sortNotes(notes: SubjectNote[], sortMode: NoteSortMode): Subject
 }
 
 
+/** Note đã ghim của một môn, để hiện trong chi tiết deadline của môn đó. */
+export function pinnedNotesOf(tag: Tag | null, notes: SubjectNote[], sortMode: NoteSortMode): SubjectNote[] {
+  // Deadline không gắn môn thì không hiện gì (note ghim ở nhóm "Chung" không liên quan tới nó)
+  if (!tag) return []
+
+  return sortNotes(
+    notes.filter((note) => note.isPinned && note.tagId === tag.id),
+    sortMode,
+  )
+}
+
+
 /**
  * Đúng khi mọi từ cần tìm đều có mặt ở một trong các đoạn chữ (thứ tự nào cũng được).
  * Không phân biệt dấu và chữ hoa: gõ "tinh diem" vẫn ra "Tính điểm".

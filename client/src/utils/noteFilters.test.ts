@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Deadline } from '../types/deadline'
 import type { SubjectNote } from '../types/note'
-import { generalSubjectId, groupBySubject, matchesSearch, moveItem, sortNotes } from './noteFilters'
+import type { Tag } from '../types/tag'
+import { generalSubjectId, groupBySubject, matchesSearch, moveItem, pinnedNotesOf, sortNotes } from './noteFilters'
 
 
 function note(id: string, extra: Partial<SubjectNote> = {}): SubjectNote {
@@ -88,4 +89,22 @@ describe('gom theo môn', () => {
 it('chuyển vị trí khi kéo thả', () => {
   expect(moveItem(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd'])
   expect(moveItem(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c'])
+})
+
+
+it('note đã ghim của môn: chỉ lấy note ghim, đúng môn, theo cách sắp xếp đang chọn', () => {
+  const subject = { id: 'mon-a', name: 'Môn A', color: '#22c55e' } as Tag
+
+  const notes = [
+    note('Phòng thi', { tagId: 'mon-a', isPinned: true, sortOrder: 2 }),
+    note('Tính điểm', { tagId: 'mon-a', isPinned: true, sortOrder: 1 }),
+    note('Không ghim', { tagId: 'mon-a' }),
+    note('Môn khác', { tagId: 'mon-b', isPinned: true }),
+    note('Nhóm Chung', { isPinned: true }),
+  ]
+
+  expect(pinnedNotesOf(subject, notes, 'manual').map((item) => item.id)).toEqual(['Tính điểm', 'Phòng thi'])
+
+  // Deadline không gắn môn thì không kéo note ghim của nhóm Chung vào
+  expect(pinnedNotesOf(null, notes, 'manual')).toEqual([])
 })

@@ -220,6 +220,7 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 - Ô tìm kiếm ở màn hình đầu tìm trong mọi môn, gõ không dấu cũng được.
 - Note đã ghim luôn ở trên; phần còn lại xếp theo Mới sửa gần nhất · Tên A → Z · Tự kéo thả.
 - Ghi chú viết trong deadline của môn hiện ở cuối trang môn, bấm vào thì mở deadline đó.
+- Note đã ghim của môn hiện luôn trong chi tiết các deadline thuộc môn đó.
 - Xóa tag không làm mất note: note chuyển sang nhóm Chung.
 - Xóa note thì có vài giây để bấm **Hoàn tác**; note đã xóa chưa hiện trong Thùng rác.
 
