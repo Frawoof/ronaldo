@@ -24,7 +24,7 @@ public class SubjectNote
     /// <summary>Thứ tự khi người dùng tự kéo thả: số nhỏ đứng trước.</summary>
     public int SortOrder { get; set; }
 
-    /// <summary>Có giá trị nghĩa là đã xóa (còn hoàn tác được). Sau 30 ngày bị xóa hẳn.</summary>
+    /// <summary>Có giá trị nghĩa là đang nằm trong thùng rác. Sau 30 ngày bị xóa hẳn.</summary>
     public DateTime? DeletedAt { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

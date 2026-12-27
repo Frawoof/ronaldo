@@ -1,9 +1,10 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent } from 'react'
 import type { Deadline, Urgency } from '../types/deadline'
 import type { Tag } from '../types/tag'
 import { formatCountdown, formatDueDate, getUrgency } from '../utils/dateUtils'
 import { recurrenceOptions } from '../utils/deadlineOptions'
 import { ChecklistView } from './ChecklistView'
+import { IconButton } from './IconButton'
 import { CheckIcon, CloseIcon, FlagIcon, LinkIcon, PencilIcon, RepeatIcon, RestoreIcon, TrashIcon } from './icons'
 import { TagBadge } from './TagBadge'
 
@@ -202,38 +203,5 @@ export function DeadlineCard(props: DeadlineCardProps) {
         )}
       </div>
     </article>
-  )
-}
-
-
-interface IconButtonProps {
-  label: string
-  onClick: () => void
-  tone: keyof typeof iconButtonTones
-  children: ReactNode
-}
-
-
-// Màu khi rê chuột của từng loại nút: sửa = xanh dương, xóa = đỏ, khôi phục = xanh lá
-const iconButtonTones = {
-  edit: 'text-slate-400 hover:bg-sky-500/15 hover:text-sky-500',
-  danger: 'text-slate-400 hover:bg-red-500/15 hover:text-red-500',
-  restore: 'text-slate-400 hover:bg-emerald-500/15 hover:text-emerald-500',
-}
-
-
-function IconButton({ label, onClick, tone, children }: IconButtonProps) {
-  const colorClass = iconButtonTones[tone]
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`grid size-11 place-items-center rounded-xl transition-all duration-150 hover:scale-110 active:scale-95 ${colorClass}`}
-      aria-label={label}
-      title={label}
-    >
-      {children}
-    </button>
   )
 }

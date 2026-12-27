@@ -13,6 +13,7 @@ function note(id: string, extra: Partial<SubjectNote> = {}): SubjectNote {
     content: '',
     isPinned: false,
     sortOrder: 0,
+    deletedAt: null,
     createdAt: '2026-12-20T00:00:00Z',
     updatedAt: '2026-12-20T00:00:00Z',
     ...extra,

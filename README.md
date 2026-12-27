@@ -222,7 +222,7 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 - Ghi chú viết trong deadline của môn hiện ở cuối trang môn, bấm vào thì mở deadline đó.
 - Note đã ghim của môn hiện luôn trong chi tiết các deadline thuộc môn đó.
 - Xóa tag không làm mất note: note chuyển sang nhóm Chung.
-- Xóa note thì có vài giây để bấm **Hoàn tác**; note đã xóa chưa hiện trong Thùng rác.
+- Note đã xóa nằm trong Thùng rác 30 ngày, khôi phục được về đúng môn cũ (môn đã bị xóa thì về nhóm Chung).
 
 
 ## Gõ nhanh và nhận chia sẻ từ app khác

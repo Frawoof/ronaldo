@@ -19,6 +19,7 @@ public record NoteResponse(
     string Content,
     bool IsPinned,
     int SortOrder,
+    DateTime? DeletedAt,
     DateTime CreatedAt,
     DateTime UpdatedAt)
 {
@@ -29,6 +30,7 @@ public record NoteResponse(
         note.Content,
         note.IsPinned,
         note.SortOrder,
+        note.DeletedAt,
         note.CreatedAt,
         note.UpdatedAt);
 }

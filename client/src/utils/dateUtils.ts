@@ -1,4 +1,4 @@
-import { differenceInMinutes, format } from 'date-fns'
+import { differenceInDays, differenceInMinutes, format } from 'date-fns'
 import { vi } from 'date-fns/locale'
 import type { Deadline, Urgency } from '../types/deadline'
 
@@ -83,6 +83,18 @@ export function formatEditedAgo(editedAt: Date, now: Date): string {
   if (minutesAgo < 7 * minutesPerDay) return `Sửa ${Math.floor(minutesAgo / minutesPerDay)} ngày trước`
 
   return `Sửa ngày ${format(editedAt, 'dd/MM/yyyy')}`
+}
+
+
+/** Thùng rác giữ 30 ngày (khớp với TrashCleanupService ở server). */
+const trashKeepDays = 30
+
+
+/** Số ngày còn lại trước khi bị xóa hẳn khỏi thùng rác, ít nhất là 1. */
+export function daysLeftInTrash(deletedAt: Date, now: Date): number {
+  const daysInTrash = Math.max(differenceInDays(now, deletedAt), 0)
+
+  return Math.max(trashKeepDays - daysInTrash, 1)
 }
 
 

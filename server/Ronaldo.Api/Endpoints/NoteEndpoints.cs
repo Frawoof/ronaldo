@@ -25,20 +25,23 @@ public static class NoteEndpoints
         group.MapPut("/{id:guid}/pin", PinNote);
         group.MapDelete("/{id:guid}", DeleteNote);
         group.MapPost("/{id:guid}/restore", RestoreNote);
+        group.MapDelete("/{id:guid}/permanent", DeletePermanently);
 
         return group;
     }
 
 
     /// <summary>
-    /// Trả về mọi note chưa xóa; lọc theo môn, tìm kiếm và sắp xếp làm ở client.
+    /// GET /api/notes            → mọi note chưa xóa; lọc theo môn, tìm kiếm và sắp xếp làm ở client
+    /// GET /api/notes?trash=true → các note trong thùng rác, vừa xóa đứng đầu
     /// </summary>
-    private static async Task<IResult> GetNotes(AppDbContext db)
+    private static async Task<IResult> GetNotes(AppDbContext db, bool trash = false)
     {
-        var notes = await db.SubjectNotes
-            .Where(n => n.DeletedAt == null)
-            .OrderBy(n => n.SortOrder)
-            .ToListAsync();
+        var query = trash
+            ? db.SubjectNotes.Where(n => n.DeletedAt != null).OrderByDescending(n => n.DeletedAt)
+            : db.SubjectNotes.Where(n => n.DeletedAt == null).OrderBy(n => n.SortOrder);
+
+        var notes = await query.ToListAsync();
 
         return Results.Ok(notes.Select(NoteResponse.FromEntity));
     }
@@ -137,7 +140,7 @@ public static class NoteEndpoints
 
 
     /// <summary>
-    /// Xóa mềm để nút "Hoàn tác" khôi phục được nguyên vẹn. TrashCleanupService xóa hẳn sau 30 ngày.
+    /// Chuyển vào thùng rác, khôi phục được nguyên vẹn. TrashCleanupService xóa hẳn sau 30 ngày.
     /// </summary>
     private static Task<IResult> DeleteNote(Guid id, AppDbContext db)
     {
@@ -162,6 +165,25 @@ public static class NoteEndpoints
         await db.SaveChangesAsync();
 
         return Results.Ok(NoteResponse.FromEntity(note));
+    }
+
+
+    /// <summary>
+    /// Chỉ xóa hẳn được note đang nằm trong thùng rác.
+    /// </summary>
+    private static async Task<IResult> DeletePermanently(Guid id, AppDbContext db)
+    {
+        var note = await db.SubjectNotes.SingleOrDefaultAsync(n => n.Id == id && n.DeletedAt != null);
+
+        if (note is null)
+        {
+            return Results.NotFound();
+        }
+
+        db.SubjectNotes.Remove(note);
+        await db.SaveChangesAsync();
+
+        return Results.NoContent();
     }
 
 

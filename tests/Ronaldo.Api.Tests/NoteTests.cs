@@ -30,6 +30,12 @@ public class NoteTests(RonaldoApiFactory factory) : IClassFixture<RonaldoApiFact
     }
 
 
+    private static async Task<List<NoteResponse>> GetTrashedNotesAsync(HttpClient client)
+    {
+        return (await client.GetFromJsonAsync<List<NoteResponse>>("/api/notes?trash=true", ApiJson.Options))!;
+    }
+
+
     // ---------- Bảo mật ----------
 
     [Fact]
@@ -63,12 +69,17 @@ public class NoteTests(RonaldoApiFactory factory) : IClassFixture<RonaldoApiFact
         Assert.Equal(before, Assert.Single(await GetNotesAsync(ownerClient)));
 
 
-        // Chủ xóa rồi thì người lạ cũng không khôi phục được
+        // Chủ xóa rồi thì người lạ cũng không thấy trong thùng rác, không khôi phục hay xóa hẳn được
         await ownerClient.DeleteAsync(noteUrl);
+        Assert.Empty(await GetTrashedNotesAsync(strangerClient));
+
         var restore = await strangerClient.PostAsync($"{noteUrl}/restore", null);
+        var deletePermanently = await strangerClient.DeleteAsync($"{noteUrl}/permanent");
 
         Assert.Equal(HttpStatusCode.NotFound, restore.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, deletePermanently.StatusCode);
         Assert.Empty(await GetNotesAsync(ownerClient));
+        Assert.Single(await GetTrashedNotesAsync(ownerClient));
     }
 
 
@@ -125,6 +136,56 @@ public class NoteTests(RonaldoApiFactory factory) : IClassFixture<RonaldoApiFact
 
         await client.PostAsync($"/api/notes/{note.Id}/restore", null);
         Assert.Equal(before, Assert.Single(await GetNotesAsync(client)));
+    }
+
+
+    [Fact]
+    public async Task TrashShowsDeletedNotesUntilRestoredOrDeletedPermanently()
+    {
+        var (client, _) = await factory.CreateSignedInClientAsync();
+
+        var first = await CreateNoteAsync(client, "Xóa trước");
+        var second = await CreateNoteAsync(client, "Xóa sau");
+        await CreateNoteAsync(client, "Còn dùng");
+
+        // Chưa vào thùng rác thì không xóa hẳn được
+        var tooEarly = await client.DeleteAsync($"/api/notes/{first.Id}/permanent");
+        Assert.Equal(HttpStatusCode.NotFound, tooEarly.StatusCode);
+
+
+        await client.DeleteAsync($"/api/notes/{first.Id}");
+        await client.DeleteAsync($"/api/notes/{second.Id}");
+
+        var trash = await GetTrashedNotesAsync(client);
+        Assert.Equal(["Xóa sau", "Xóa trước"], trash.Select(n => n.Title));
+        Assert.All(trash, n => Assert.NotNull(n.DeletedAt));
+
+
+        await client.PostAsync($"/api/notes/{first.Id}/restore", null);
+        var deletePermanently = await client.DeleteAsync($"/api/notes/{second.Id}/permanent");
+
+        Assert.Equal(HttpStatusCode.NoContent, deletePermanently.StatusCode);
+        Assert.Empty(await GetTrashedNotesAsync(client));
+        Assert.Equal(["Còn dùng", "Xóa trước"], (await GetNotesAsync(client)).Select(n => n.Title));
+
+        var restoreGone = await client.PostAsync($"/api/notes/{second.Id}/restore", null);
+        Assert.Equal(HttpStatusCode.NotFound, restoreGone.StatusCode);
+    }
+
+
+    [Fact]
+    public async Task TrashedNoteOfDeletedTagIsRestoredToGeneralGroup()
+    {
+        var (client, _) = await factory.CreateSignedInClientAsync();
+
+        var tag = await CreateTagAsync(client, "Môn A");
+        var note = await CreateNoteAsync(client, "Cách tính điểm", tag.Id);
+
+        await client.DeleteAsync($"/api/notes/{note.Id}");
+        await client.DeleteAsync($"/api/tags/{tag.Id}");
+        await client.PostAsync($"/api/notes/{note.Id}/restore", null);
+
+        Assert.Null(Assert.Single(await GetNotesAsync(client)).TagId);
     }
 
 

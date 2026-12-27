@@ -16,6 +16,7 @@ export function useNotes(onUnauthorized: () => void) {
   const [cachedNotes] = useState(() => readCache<SubjectNote[]>(cacheKey))
 
   const [notes, setNotes] = useState<SubjectNote[]>(cachedNotes ?? [])
+  const [trashedNotes, setTrashedNotes] = useState<SubjectNote[]>([])
   const [isLoading, setIsLoading] = useState(cachedNotes === null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -60,6 +61,15 @@ export function useNotes(onUnauthorized: () => void) {
   }, [])
 
 
+  const loadTrash = useCallback(async () => {
+    try {
+      setTrashedNotes(await notesApi.getTrashedNotes())
+    } catch {
+      // Mất mạng: giữ danh sách đang có
+    }
+  }, [])
+
+
   useEffect(() => {
     void reloadNotes()
   }, [reloadNotes])
@@ -73,6 +83,11 @@ export function useNotes(onUnauthorized: () => void) {
   // Có sẵn thì thay, chưa có thì thêm: tin đồng bộ từ server có thể đã tải note này về trước
   const upsertNote = (saved: SubjectNote) => {
     setNotes((current) => [saved, ...current.filter((note) => note.id !== saved.id)])
+  }
+
+
+  const removeFromTrash = (id: string) => {
+    setTrashedNotes((current) => current.filter((note) => note.id !== id))
   }
 
 
@@ -152,6 +167,7 @@ export function useNotes(onUnauthorized: () => void) {
 
     if (deleted) {
       setNotes((current) => current.filter((note) => note.id !== id))
+      setTrashedNotes((current) => [deleted, ...current.filter((note) => note.id !== id)])
     }
 
     return deleted !== undefined
@@ -162,17 +178,34 @@ export function useNotes(onUnauthorized: () => void) {
     const restored = await runSafely(() => notesApi.restoreNote(id))
 
     if (restored) {
+      removeFromTrash(id)
       upsertNote(restored)
     }
   }
 
 
+  const deletePermanently = async (id: string): Promise<boolean> => {
+    const isDeleted = await runSafely(async () => {
+      await notesApi.deleteNotePermanently(id)
+      return true
+    })
+
+    if (isDeleted) {
+      removeFromTrash(id)
+    }
+
+    return isDeleted === true
+  }
+
+
   return {
     notes,
+    trashedNotes,
     isLoading,
     errorMessage,
     clearError: () => setErrorMessage(null),
     reloadNotes,
+    loadTrash,
     drafts,
     setDraft,
     closeDraft,
@@ -182,6 +215,7 @@ export function useNotes(onUnauthorized: () => void) {
     reorderNotes,
     deleteNote,
     restoreNote,
+    deletePermanently,
   }
 }
 

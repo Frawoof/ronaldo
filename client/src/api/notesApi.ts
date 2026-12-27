@@ -10,6 +10,11 @@ export function getNotes(): Promise<SubjectNote[]> {
 }
 
 
+export function getTrashedNotes(): Promise<SubjectNote[]> {
+  return request<SubjectNote[]>('GET', `${basePath}?trash=true`)
+}
+
+
 export function createNote(input: SaveNoteInput): Promise<SubjectNote> {
   return request<SubjectNote>('POST', basePath, input)
 }
@@ -37,4 +42,9 @@ export function deleteNote(id: string): Promise<SubjectNote> {
 
 export function restoreNote(id: string): Promise<SubjectNote> {
   return request<SubjectNote>('POST', `${basePath}/${id}/restore`)
+}
+
+
+export function deleteNotePermanently(id: string): Promise<void> {
+  return request<void>('DELETE', `${basePath}/${id}/permanent`)
 }

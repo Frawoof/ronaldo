@@ -5,7 +5,6 @@ import type { NoteSortMode, SubjectNote } from '../../types/note'
 import type { SaveTagInput, Tag } from '../../types/tag'
 import { generalSubjectId, groupBySubject, matchesSearch, sortNotes } from '../../utils/noteFilters'
 import { noteSortOptions, readSavedNoteSort, saveNoteSort } from '../../utils/noteOptions'
-import { ErrorBanner } from '../ErrorBanner'
 import { BackIcon, CloseIcon, PlusIcon, SearchIcon } from '../icons'
 import { SortSelect } from '../SortSelect'
 import { DeadlineNoteList } from './DeadlineNoteList'
@@ -179,8 +178,6 @@ export function NotesView(props: NotesViewProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      {store.errorMessage && <ErrorBanner message={store.errorMessage} onDismiss={store.clearError} />}
-
       {openSubject && (
         <div className="flex items-center gap-1">
           <button

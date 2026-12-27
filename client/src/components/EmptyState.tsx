@@ -5,7 +5,7 @@ const emptyMessages: Record<DeadlineView, { title: string; hint: string }> = {
   today: { title: 'Hôm nay rảnh rồi', hint: 'Không có deadline nào hết hạn trong hôm nay.' },
   week: { title: 'Tuần này nhẹ nhàng', hint: 'Không có deadline nào trong 7 ngày tới.' },
   all: { title: 'Chưa có deadline nào', hint: 'Bấm nút + để thêm deadline đầu tiên.' },
-  trash: { title: 'Thùng rác trống', hint: 'Deadline bị xóa nằm ở đây 30 ngày trước khi mất hẳn.' },
+  trash: { title: 'Thùng rác trống', hint: 'Deadline và note bị xóa nằm ở đây 30 ngày trước khi mất hẳn.' },
   stats: { title: '', hint: '' },
   notes: { title: '', hint: '' },
   exams: { title: 'Không có bài kiểm tra nào', hint: 'Khi thêm deadline, chọn loại "Kiểm tra" để nó hiện ở đây.' },

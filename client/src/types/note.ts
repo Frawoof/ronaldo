@@ -15,6 +15,9 @@ export interface SubjectNote {
   /** Thứ tự khi tự kéo thả: số nhỏ đứng trước */
   sortOrder: number
 
+  /** Có giá trị = đang nằm trong thùng rác */
+  deletedAt: string | null
+
   createdAt: string
 
   /** Lần cuối sửa chữ hoặc đổi môn (ghim, kéo thả không tính) */

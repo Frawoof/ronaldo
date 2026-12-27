@@ -10,6 +10,7 @@ import { FloatingLogo } from '../components/FloatingLogo'
 import { FloatingMedia } from '../components/FloatingMedia'
 import { FloatingNav } from '../components/FloatingNav'
 import { NotesView } from '../components/notes/NotesView'
+import { TrashedNoteList } from '../components/notes/TrashedNoteList'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { QuickAddBar } from '../components/QuickAddBar'
 import { SettingsDialog } from '../components/SettingsDialog'
@@ -125,7 +126,13 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       }
     },
     onTagsChanged: () => void tagStore.reloadTags(),
-    onNotesChanged: () => void noteStore.reloadNotes(),
+    onNotesChanged: () => {
+      void noteStore.reloadNotes()
+
+      if (currentView === 'trash') {
+        void noteStore.loadTrash()
+      }
+    },
     onSharedChanged: () => void shared.reloadShared(),
   })
 
@@ -170,9 +177,19 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
     [isTrashView, deadlines.trashedDeadlines, ownAndSharedDeadlines, currentView, now, activeTagId, sortMode],
   )
 
+  // Note trong thùng rác cũng lọc theo tag đang chọn, giống deadline
+  const visibleTrashedNotes = isTrashView
+    ? noteStore.trashedNotes.filter((note) => activeTagId === null || note.tagId === activeTagId)
+    : []
+
+  // Thùng rác chỉ có note thì bỏ qua danh sách deadline, khỏi hiện chữ "Thùng rác trống"
+  const showsDeadlineList = isDeadlineListView && (visibleDeadlines.length > 0 || visibleTrashedNotes.length === 0)
+
+  const trashedCount = deadlines.trashedDeadlines.length + noteStore.trashedNotes.length
+
   // Số nhỏ trên từng mục menu
   const navCounts = {
-    ...countPerView(ownAndSharedDeadlines, deadlines.trashedDeadlines.length, now),
+    ...countPerView(ownAndSharedDeadlines, trashedCount, now),
     notes: noteStore.notes.length,
   }
 
@@ -201,11 +218,13 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   // ---------- Đổi tab ----------
 
   const { loadTrash } = deadlines
+  const { loadTrash: loadTrashedNotes } = noteStore
 
   // Tải thùng rác ngay từ đầu để có số đếm trên menu; vào tab Thùng rác thì tải lại
   useEffect(() => {
     void loadTrash()
-  }, [isTrashView, loadTrash])
+    void loadTrashedNotes()
+  }, [isTrashView, loadTrash, loadTrashedNotes])
 
 
   // Phím tắt trên máy tính: bấm N để thêm deadline
@@ -376,6 +395,13 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   }
 
 
+  const handleDeleteNotePermanently = async (note: SubjectNote): Promise<boolean> => {
+    const isConfirmed = window.confirm(`Xóa vĩnh viễn note "${noteHeading(note)}"? Không thể khôi phục.`)
+
+    return isConfirmed && (await noteStore.deletePermanently(note.id))
+  }
+
+
   const dismissToast = useCallback(() => setLastTrashed(null), [])
 
   const dismissNoteToast = useCallback(() => setLastDeletedNote(null), [])
@@ -464,7 +490,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
         onToggleTheme={onToggleTheme}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenTrash={() => setCurrentView('trash')}
-        trashedCount={deadlines.trashedDeadlines.length}
+        trashedCount={trashedCount}
         onSignOut={onSignOut}
         logo={<FloatingLogo variant="inline" onClick={() => setCurrentView('all')} />}
       />
@@ -477,6 +503,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
           {deadlines.errorMessage && (
             <ErrorBanner message={deadlines.errorMessage} onDismiss={deadlines.clearError} />
+          )}
+
+          {noteStore.errorMessage && (
+            <ErrorBanner message={noteStore.errorMessage} onDismiss={noteStore.clearError} />
           )}
 
           {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}
@@ -528,7 +558,9 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
             </div>
           )}
 
-          {!isDeadlineListView ? null : deadlines.isLoading ? (
+          {visibleTrashedNotes.length > 0 && visibleDeadlines.length > 0 && <TrashHeading>Deadline đã xóa</TrashHeading>}
+
+          {!showsDeadlineList ? null : deadlines.isLoading ? (
             <p className="py-16 text-center text-slate-500">Đang tải...</p>
           ) : (
             <DeadlineList
@@ -548,6 +580,20 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
               onRestore={(deadline) => deadlines.restore(deadline.id)}
               onDeletePermanently={handleDeletePermanently}
             />
+          )}
+
+          {visibleTrashedNotes.length > 0 && (
+            <section className={visibleDeadlines.length > 0 ? 'mt-8' : ''}>
+              <TrashHeading>Note đã xóa</TrashHeading>
+
+              <TrashedNoteList
+                notes={visibleTrashedNotes}
+                now={now}
+                findTag={tagStore.findTag}
+                onRestore={(note) => noteStore.restoreNote(note.id)}
+                onDeletePermanently={handleDeleteNotePermanently}
+              />
+            </section>
           )}
         </main>
       </div>
@@ -626,11 +672,17 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
       {lastDeletedNote && (
         <UndoToast
-          message={`Đã xóa note "${noteHeading(lastDeletedNote)}"`}
+          message={`Đã chuyển note "${noteHeading(lastDeletedNote)}" vào thùng rác`}
           onUndo={() => void handleUndoDeleteNote()}
           onDismiss={dismissNoteToast}
         />
       )}
     </div>
   )
+}
+
+
+/** Tiêu đề từng phần trong Thùng rác */
+function TrashHeading({ children }: { children: string }) {
+  return <h2 className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">{children}</h2>
 }
