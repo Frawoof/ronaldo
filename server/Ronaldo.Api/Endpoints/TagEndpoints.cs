@@ -105,7 +105,7 @@ public static class TagEndpoints
 
 
     /// <summary>
-    /// Xóa tag; các deadline đang gắn tag này chỉ mất tag (database tự đặt TagId = null).
+    /// Xóa tag; các deadline và note đang gắn tag này chỉ mất tag (database tự đặt TagId = null).
     /// </summary>
     private static async Task<IResult> DeleteTag(Guid id, AppDbContext db)
     {

@@ -4,7 +4,7 @@ using Ronaldo.Api.Data;
 namespace Ronaldo.Api.Services;
 
 /// <summary>
-/// Chạy ngầm, mỗi 6 giờ xóa hẳn các deadline nằm trong thùng rác quá 30 ngày.
+/// Chạy ngầm, mỗi 6 giờ xóa hẳn các deadline và note đã xóa quá 30 ngày.
 /// </summary>
 public class TrashCleanupService(IServiceScopeFactory scopeFactory, ILogger<TrashCleanupService> logger)
     : BackgroundService
@@ -42,15 +42,21 @@ public class TrashCleanupService(IServiceScopeFactory scopeFactory, ILogger<Tras
         var cutoff = DateTime.UtcNow - keepInTrashFor;
 
         // Service chạy ngầm không có người đăng nhập, nên phải bỏ bộ lọc theo user.
-        // Đây là chỗ DUY NHẤT trong app được phép gọi IgnoreQueryFilters().
+        // Quy tắc ai được gọi IgnoreQueryFilters(): xem README.
         var deletedCount = await db.Deadlines
             .IgnoreQueryFilters()
             .Where(d => d.DeletedAt != null && d.DeletedAt < cutoff)
             .ExecuteDeleteAsync(cancellationToken);
 
-        if (deletedCount > 0)
+        var deletedNoteCount = await db.SubjectNotes
+            .IgnoreQueryFilters()
+            .Where(n => n.DeletedAt != null && n.DeletedAt < cutoff)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        if (deletedCount + deletedNoteCount > 0)
         {
-            logger.LogInformation("Đã xóa hẳn {Count} deadline quá hạn trong thùng rác", deletedCount);
+            logger.LogInformation(
+                "Đã xóa hẳn {DeadlineCount} deadline và {NoteCount} note đã xóa quá lâu", deletedCount, deletedNoteCount);
         }
     }
 }

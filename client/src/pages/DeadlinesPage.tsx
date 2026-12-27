@@ -9,6 +9,7 @@ import { ErrorBanner } from '../components/ErrorBanner'
 import { FloatingLogo } from '../components/FloatingLogo'
 import { FloatingMedia } from '../components/FloatingMedia'
 import { FloatingNav } from '../components/FloatingNav'
+import { NotesView } from '../components/notes/NotesView'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { QuickAddBar } from '../components/QuickAddBar'
 import { SettingsDialog } from '../components/SettingsDialog'
@@ -20,6 +21,7 @@ import { TagFilterBar } from '../components/TagFilterBar'
 import { UndoToast } from '../components/UndoToast'
 import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDeadlines } from '../hooks/useDeadlines'
+import { useNotes } from '../hooks/useNotes'
 import { useNow } from '../hooks/useNow'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { usePushNotifications } from '../hooks/usePushNotifications'
@@ -30,9 +32,13 @@ import { useSharedDeadlines } from '../hooks/useSharedDeadlines'
 import { useTags } from '../hooks/useTags'
 import type { Theme } from '../hooks/useTheme'
 import type { Deadline, DeadlineView, SaveDeadlineInput, SortMode } from '../types/deadline'
+import type { SubjectNote } from '../types/note'
 import type { CurrentUser } from '../types/user'
 import { celebrateNewItem } from '../utils/confetti'
+import { confirmDeleteTag } from '../utils/confirmDeleteTag'
 import { countPerView, filterDeadlines } from '../utils/deadlineFilters'
+import { sortOptions } from '../utils/deadlineOptions'
+import { noteHeading } from '../utils/noteFilters'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
 import { playSiuuu, setCustomSoundUrl } from '../utils/siuuuSound'
 import { viewLabels } from '../utils/viewLabels'
@@ -72,6 +78,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   const deadlines = useDeadlines(onUnauthorized)
   const tagStore = useTags()
+  const noteStore = useNotes(onUnauthorized)
   const push = usePushNotifications()
   const settingsStore = useSettings()
   const shared = useSharedDeadlines()
@@ -83,6 +90,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const [formState, setFormState] = useState<FormState>({ mode: 'closed' })
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [lastTrashed, setLastTrashed] = useState<Deadline | null>(null)
+  const [lastDeletedNote, setLastDeletedNote] = useState<SubjectNote | null>(null)
+
+  // Môn đang mở trong mục Ghi chú; giữ ở đây để sang tab khác rồi quay lại vẫn đúng chỗ
+  const [openSubjectId, setOpenSubjectId] = useState<string | null>(null)
   const [celebrationId, setCelebrationId] = useState<number | null>(null)
 
   // Hiệu ứng đang chạy trên từng thẻ (theo id deadline)
@@ -110,6 +121,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       }
     },
     onTagsChanged: () => void tagStore.reloadTags(),
+    onNotesChanged: () => void noteStore.reloadNotes(),
     onSharedChanged: () => void shared.reloadShared(),
   })
 
@@ -128,6 +140,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   const isTrashView = currentView === 'trash'
   const isStatsView = currentView === 'stats'
+  const isNotesView = currentView === 'notes'
+
+  // Thống kê và Ghi chú có giao diện riêng, các mục còn lại là danh sách deadline
+  const isDeadlineListView = !isStatsView && !isNotesView
 
   // Tag đang lọc bị xóa (ở thiết bị khác) thì bỏ lọc
   const activeTagId = tagStore.findTag(selectedTagId) ? selectedTagId : null
@@ -151,7 +167,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   )
 
   // Số nhỏ trên từng mục menu
-  const navCounts = countPerView(ownAndSharedDeadlines, deadlines.trashedDeadlines.length, now)
+  const navCounts = {
+    ...countPerView(ownAndSharedDeadlines, deadlines.trashedDeadlines.length, now),
+    notes: noteStore.notes.length,
+  }
 
 
   const changeSortMode = (mode: SortMode) => {
@@ -293,6 +312,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       const trashed = await deadlines.moveToTrash(deadline.id)
 
       if (trashed) {
+        setLastDeletedNote(null)
         setLastTrashed(trashed)
       }
     })
@@ -306,17 +326,16 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       setSelectedTagId(null)
     }
 
-    // Deadline đang gắn tag này đã bị bỏ tag ở server → tải lại
-    await deadlines.reloadActive()
+    // Deadline và note đang gắn tag này đã bị bỏ tag ở server → tải lại
+    await Promise.all([deadlines.reloadActive(), noteStore.reloadNotes()])
   }
 
 
   /** Xóa tag ngay trên hàng lọc tag (có hỏi lại trước). */
   const handleDeleteTag = async (tagId: string) => {
     const tag = tagStore.tags.find((item) => item.id === tagId)
-    const isConfirmed = window.confirm(`Xóa tag "${tag?.name ?? ''}"? Các deadline đang gắn tag này vẫn còn, chỉ mất tag.`)
 
-    if (!isConfirmed) {
+    if (!confirmDeleteTag(tag?.name ?? '')) {
       return
     }
 
@@ -336,6 +355,14 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   }
 
 
+  const handleUndoDeleteNote = async () => {
+    if (lastDeletedNote) {
+      await noteStore.restoreNote(lastDeletedNote.id)
+      setLastDeletedNote(null)
+    }
+  }
+
+
   const handleDeletePermanently = async (deadline: Deadline) => {
     const isConfirmed = window.confirm(`Xóa vĩnh viễn "${deadline.title}"? Không thể khôi phục.`)
 
@@ -346,6 +373,8 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
 
   const dismissToast = useCallback(() => setLastTrashed(null), [])
+
+  const dismissNoteToast = useCallback(() => setLastDeletedNote(null), [])
 
 
   // ---------- Hộp thoại chi tiết ----------
@@ -418,6 +447,8 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
         theme={theme}
         onToggleTheme={onToggleTheme}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenTrash={() => setCurrentView('trash')}
+        trashedCount={deadlines.trashedDeadlines.length}
         onSignOut={onSignOut}
         logo={<FloatingLogo variant="inline" onClick={() => setCurrentView('all')} />}
       />
@@ -434,7 +465,24 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
           {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}
 
-          {!isTrashView && !isStatsView && (
+          {isNotesView && (
+            <NotesView
+              store={noteStore}
+              tags={tagStore.tags}
+              onCreateTag={tagStore.createTag}
+              deadlines={deadlines.activeDeadlines}
+              now={now}
+              openSubjectId={openSubjectId}
+              onOpenSubject={setOpenSubjectId}
+              onOpenDeadline={(deadline) => setDetailDeadlineId(deadline.id)}
+              onNoteDeleted={(note) => {
+                setLastTrashed(null)
+                setLastDeletedNote(note)
+              }}
+            />
+          )}
+
+          {!isTrashView && isDeadlineListView && (
             <QuickAddBar
               tags={tagStore.tags}
               now={now}
@@ -443,7 +491,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
             />
           )}
 
-          {!isStatsView && (
+          {isDeadlineListView && (
             // Tag và ô sắp xếp chung một hàng; trên điện thoại ô sắp xếp chỉ còn biểu tượng
             <div className="mb-4 flex items-start gap-2 sm:gap-3">
               <div className="min-w-0 flex-1">
@@ -457,13 +505,13 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
               {!isTrashView && (
                 <div className="ml-auto">
-                  <SortSelect value={sortMode} onChange={changeSortMode} />
+                  <SortSelect options={sortOptions} value={sortMode} onChange={changeSortMode} />
                 </div>
               )}
             </div>
           )}
 
-          {isStatsView ? null : deadlines.isLoading ? (
+          {!isDeadlineListView ? null : deadlines.isLoading ? (
             <p className="py-16 text-center text-slate-500">Đang tải...</p>
           ) : (
             <DeadlineList
@@ -488,7 +536,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       </div>
 
 
-      {!isTrashView && !isStatsView && <DraggableAddButton onClick={() => setFormState({ mode: 'create' })} />}
+      {!isTrashView && isDeadlineListView && <DraggableAddButton onClick={() => setFormState({ mode: 'create' })} />}
 
       <FloatingMedia />
 
@@ -554,6 +602,14 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
           message={`Đã chuyển "${lastTrashed.title}" vào thùng rác`}
           onUndo={handleUndoTrash}
           onDismiss={dismissToast}
+        />
+      )}
+
+      {lastDeletedNote && (
+        <UndoToast
+          message={`Đã xóa note "${noteHeading(lastDeletedNote)}"`}
+          onUndo={() => void handleUndoDeleteNote()}
+          onDismiss={dismissNoteToast}
         />
       )}
     </div>

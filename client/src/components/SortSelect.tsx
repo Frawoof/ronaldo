@@ -1,31 +1,29 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import type { SortMode } from '../types/deadline'
-import { sortOptions } from '../utils/deadlineOptions'
 
 
-interface SortSelectProps {
-  value: SortMode
-  onChange: (value: SortMode) => void
+export interface SortOption<TValue extends string> {
+  value: TValue
+  label: string
+  icon: string
 }
 
 
-const sortIcons: Record<SortMode, string> = {
-  due: '⏰',
-  priority: '🔥',
-  newest: '✨',
-  title: '🔤',
+interface SortSelectProps<TValue extends string> {
+  options: SortOption<TValue>[]
+  value: TValue
+  onChange: (value: TValue) => void
 }
 
 
 /** Ô chọn cách sắp xếp, tự vẽ thay cho <select> mặc định (trên Windows nhìn rất thô). */
-export function SortSelect({ value, onChange }: SortSelectProps) {
+export function SortSelect<TValue extends string>({ options, value, onChange }: SortSelectProps<TValue>) {
   const [isOpen, setIsOpen] = useState(false)
   const [highlightIndex, setHighlightIndex] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const listId = useId()
 
-  const selectedOption = sortOptions.find((option) => option.value === value) ?? sortOptions[0]
+  const selectedOption = options.find((option) => option.value === value) ?? options[0]
 
 
   // Bấm ra ngoài thì đóng
@@ -47,13 +45,13 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
 
 
   const open = () => {
-    setHighlightIndex(sortOptions.findIndex((option) => option.value === value))
+    setHighlightIndex(options.findIndex((option) => option.value === value))
     setIsOpen(true)
   }
 
 
-  const choose = (mode: SortMode) => {
-    onChange(mode)
+  const choose = (nextValue: TValue) => {
+    onChange(nextValue)
     setIsOpen(false)
     buttonRef.current?.focus()
   }
@@ -74,13 +72,13 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
       setIsOpen(false)
     } else if (event.key === 'ArrowDown') {
       event.preventDefault()
-      setHighlightIndex((index) => (index + 1) % sortOptions.length)
+      setHighlightIndex((index) => (index + 1) % options.length)
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      setHighlightIndex((index) => (index - 1 + sortOptions.length) % sortOptions.length)
+      setHighlightIndex((index) => (index - 1 + options.length) % options.length)
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      choose(sortOptions[highlightIndex].value)
+      choose(options[highlightIndex].value)
     } else if (event.key === 'Tab') {
       setIsOpen(false)
     }
@@ -103,7 +101,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
           isOpen ? 'border-gold ring-2 ring-gold/25' : 'border-slate-300 dark:border-night-700'
         }`}
       >
-        <span aria-hidden="true" className="text-base leading-none">{sortIcons[selectedOption.value]}</span>
+        <span aria-hidden="true" className="text-base leading-none">{selectedOption.icon}</span>
         <span className="hidden sm:inline">{selectedOption.label}</span>
 
         <svg
@@ -122,7 +120,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
           aria-label="Sắp xếp"
           className="dropdown-in absolute right-0 top-full z-40 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl shadow-black/10 backdrop-blur-md dark:border-night-700 dark:bg-night-900/95 dark:shadow-black/40"
         >
-          {sortOptions.map((option, index) => {
+          {options.map((option, index) => {
             const isSelected = option.value === value
             const isHighlighted = index === highlightIndex
 
@@ -144,7 +142,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
                     isHighlighted ? 'scale-110 bg-gold/20' : 'bg-slate-100 dark:bg-night-800'
                   }`}
                 >
-                  {sortIcons[option.value]}
+                  {option.icon}
                 </span>
 
                 <span className="flex-1">{option.label}</span>

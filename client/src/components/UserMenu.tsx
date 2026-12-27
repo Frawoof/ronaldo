@@ -5,11 +5,15 @@ import type { CurrentUser } from '../types/user'
 interface UserMenuProps {
   user: CurrentUser
   onOpenSettings: () => void
+
+  /** Chỉ hiện trên điện thoại; máy tính đã có Thùng rác trong menu dọc */
+  onOpenTrash: () => void
+  trashedCount: number
   onSignOut: (everywhere: boolean) => void
 }
 
 
-export function UserMenu({ user, onOpenSettings, onSignOut }: UserMenuProps) {
+export function UserMenu({ user, onOpenSettings, onOpenTrash, trashedCount, onSignOut }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -68,6 +72,17 @@ export function UserMenu({ user, onOpenSettings, onSignOut }: UserMenuProps) {
             className="block w-full px-4 py-3 text-left hover:bg-slate-100 dark:hover:bg-night-800"
           >
             Cài đặt
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false)
+              onOpenTrash()
+            }}
+            className="block w-full px-4 py-3 text-left hover:bg-slate-100 lg:hidden dark:hover:bg-night-800"
+          >
+            Thùng rác{trashedCount > 0 && ` (${trashedCount})`}
           </button>
 
           <button

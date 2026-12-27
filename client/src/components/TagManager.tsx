@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { SaveTagInput, Tag } from '../types/tag'
+import { confirmDeleteTag } from '../utils/confirmDeleteTag'
 import { TrashIcon } from './icons'
 
 
@@ -32,9 +33,7 @@ export function TagManager({ tags, onUpdateTag, onDeleteTag }: TagManagerProps) 
 
 
   const remove = async (tag: Tag) => {
-    const isConfirmed = window.confirm(`Xóa tag "${tag.name}"? Các deadline đang gắn tag này vẫn còn, chỉ mất tag.`)
-
-    if (!isConfirmed) {
+    if (!confirmDeleteTag(tag.name)) {
       return
     }
 

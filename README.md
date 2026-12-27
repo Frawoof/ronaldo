@@ -16,9 +16,9 @@ ronaldo/
 │   ├── Program.cs              Đăng ký service + thứ tự middleware
 │   ├── Auth/                   Đăng nhập Google, cookie, đăng xuất mọi thiết bị
 │   ├── Data/                   DbContext (lọc dữ liệu theo user), kết nối DB
-│   ├── Models/                 Bảng AppUser, Deadline, Tag, DeadlineShare, PushDevice, ReminderLog
+│   ├── Models/                 Bảng AppUser, Deadline, Tag, SubjectNote, DeadlineShare, PushDevice, ReminderLog
 │   ├── Contracts/              Dữ liệu vào/ra của API + kiểm tra hợp lệ
-│   ├── Endpoints/              Các API: auth, deadlines, tags, shares, settings, push, events
+│   ├── Endpoints/              Các API: auth, deadlines, tags, notes, shares, settings, push, events
 │   ├── Security/               Chống CSRF, header bảo mật, giới hạn tần suất
 │   └── Services/
 │       ├── Push/               Thông báo đẩy: lịch nhắc, nhắc lại sau, tóm tắt buổi sáng
@@ -29,8 +29,9 @@ ronaldo/
 ├── client/src/
 │   ├── sw.ts                   Service worker: cache giao diện, nhận thông báo đẩy
 │   ├── api/                    Hàm gọi API
-│   ├── hooks/                  State: user, deadline, tag, cài đặt, thông báo, đồng bộ
+│   ├── hooks/                  State: user, deadline, tag, note, cài đặt, thông báo, đồng bộ
 │   ├── components/             Thẻ deadline, form, thanh tab, video...
+│   │   └── notes/              Mục Ghi chú: danh sách môn, thẻ note, ô soạn note
 │   ├── pages/                  Trang đăng nhập, trang danh sách
 │   ├── utils/                  Ngày giờ, lọc danh sách, gõ nhanh, thống kê, nhận chia sẻ (có *.test.ts)
 │   └── types/                  Kiểu dữ liệu
@@ -41,7 +42,7 @@ ronaldo/
 └── .github/workflows/backup.yml  Sao lưu database hằng tuần
 ```
 
-**Quy tắc bảo mật quan trọng nhất** nằm ở `Data/AppDbContext.cs`: mọi truy vấn các bảng `Deadlines`, `Tags`, `PushDevices` tự lọc theo người đang đăng nhập.
+**Quy tắc bảo mật quan trọng nhất** nằm ở `Data/AppDbContext.cs`: mọi truy vấn các bảng `Deadlines`, `Tags`, `SubjectNotes`, `PushDevices` tự lọc theo người đang đăng nhập.
 Chỉ hai nơi được gọi `IgnoreQueryFilters()`, và cả hai phải tự lọc theo người dùng:
 - các service chạy ngầm trong `Services/` (không có người đăng nhập), lọc theo `UserId`;
 - `Data/SharedDeadlineQueries.cs` (đọc deadline người khác chia sẻ cho mình), lọc theo `SharedWithUserId`. Chỉ đọc, không sửa.
@@ -206,10 +207,21 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 
 - Mỗi deadline là **Bài nộp** (bài tập, báo cáo, bài nhóm...) hoặc **Kiểm tra** (lịch kiểm tra / thi).
   Tab "Kiểm tra" chỉ hiện bài kiểm tra chưa xong. Gõ nhanh có chữ "thi", "kiểm tra", "giữa kỳ"... tự chọn loại Kiểm tra.
-- Số nhỏ trên mỗi mục menu = số việc chưa xong trong mục đó.
+- Số nhỏ trên mỗi mục menu = số việc chưa xong trong mục đó (mục Ghi chú: tổng số note).
 - Sắp xếp: Gần hạn nhất · Quan trọng nhất (rồi gần hạn) · Mới thêm · Tên A → Z. Lựa chọn được nhớ trên máy.
 - Lặp lại: hằng ngày / hằng tuần / hằng tháng.
 - Tóm tắt hằng ngày chọn được giờ và phút, bấm **Lưu** mới áp dụng; **Gửi thử tóm tắt** để xem ngay.
+
+
+## Ghi chú theo môn
+
+- Mỗi tag là một môn, mỗi môn có nhiều note nhỏ. Note không thuộc môn nào nằm ở nhóm **Chung**.
+- Bấm vào thẻ note để sửa tại chỗ (`Ctrl + Enter` để lưu). Đổi môn của note bằng nút **Đổi môn**.
+- Ô tìm kiếm ở màn hình đầu tìm trong mọi môn, gõ không dấu cũng được.
+- Note đã ghim luôn ở trên; phần còn lại xếp theo Mới sửa gần nhất · Tên A → Z · Tự kéo thả.
+- Ghi chú viết trong deadline của môn hiện ở cuối trang môn, bấm vào thì mở deadline đó.
+- Xóa tag không làm mất note: note chuyển sang nhóm Chung.
+- Xóa note thì có vài giây để bấm **Hoàn tác**; note đã xóa chưa hiện trong Thùng rác.
 
 
 ## Gõ nhanh và nhận chia sẻ từ app khác
@@ -238,3 +250,4 @@ Thư mục này bị `.gitignore` bỏ qua; muốn file lên bản deploy thì t
       đồng bộ tức thì giữa các thiết bị, xem được khi offline
 - [x] v3: gõ nhanh một dòng, nhận nội dung từ app khác, chia sẻ deadline (chỉ xem), thống kê kiểu cầu thủ,
       hiệu ứng + tiếng SIUUU
+- [x] Ghi chú theo môn: nhiều note nhỏ, tìm kiếm, ghim, kéo thả đổi thứ tự

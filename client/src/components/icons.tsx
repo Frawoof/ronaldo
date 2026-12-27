@@ -44,6 +44,36 @@ export const PencilIcon = (props: IconProps) => (
   </BaseIcon>
 )
 
+export const PinIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v5" />
+  </BaseIcon>
+)
+
+export const GripIcon = (props: IconProps) => (
+  <BaseIcon {...props} strokeWidth={3}>
+    <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+  </BaseIcon>
+)
+
+export const NoteIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M5 4h14v10l-6 6H5V4zM19 14h-6v6M9 9h6M9 13h2" />
+  </BaseIcon>
+)
+
+export const SearchIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4" />
+  </BaseIcon>
+)
+
+export const BackIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M15 5l-7 7 7 7" />
+  </BaseIcon>
+)
+
 export const TrashIcon = (props: IconProps) => (
   <BaseIcon {...props}>
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />

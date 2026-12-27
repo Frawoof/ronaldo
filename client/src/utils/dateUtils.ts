@@ -70,6 +70,22 @@ export function formatDueDate(dueAt: Date): string {
 }
 
 
+/**
+ * "Vừa sửa", "Sửa 5 phút trước", "Sửa 3 ngày trước", quá một tuần thì ghi ngày.
+ * Đồng hồ của app chỉ chạy mỗi phút một lần nên `editedAt` có thể nhỉnh hơn `now` một chút.
+ */
+export function formatEditedAgo(editedAt: Date, now: Date): string {
+  const minutesAgo = differenceInMinutes(now, editedAt)
+
+  if (minutesAgo < 1) return 'Vừa sửa'
+  if (minutesAgo < minutesPerHour) return `Sửa ${minutesAgo} phút trước`
+  if (minutesAgo < minutesPerDay) return `Sửa ${Math.floor(minutesAgo / minutesPerHour)} giờ trước`
+  if (minutesAgo < 7 * minutesPerDay) return `Sửa ${Math.floor(minutesAgo / minutesPerDay)} ngày trước`
+
+  return `Sửa ngày ${format(editedAt, 'dd/MM/yyyy')}`
+}
+
+
 // ---------- Chuyển đổi cho ô nhập <input type="datetime-local"> ----------
 
 /** Date → "2026-12-25T09:00" theo giờ máy. */

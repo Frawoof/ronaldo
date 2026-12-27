@@ -1,3 +1,4 @@
+import type { SortOption } from '../components/SortSelect'
 import type { DeadlineKind, Priority, Recurrence, SortMode } from '../types/deadline'
 
 
@@ -22,11 +23,11 @@ export const recurrenceOptions: { value: Recurrence; label: string }[] = [
 ]
 
 
-export const sortOptions: { value: SortMode; label: string }[] = [
-  { value: 'due', label: 'Gần hạn nhất' },
-  { value: 'priority', label: 'Quan trọng nhất' },
-  { value: 'newest', label: 'Mới thêm' },
-  { value: 'title', label: 'Tên A → Z' },
+export const sortOptions: SortOption<SortMode>[] = [
+  { value: 'due', label: 'Gần hạn nhất', icon: '⏰' },
+  { value: 'priority', label: 'Quan trọng nhất', icon: '🔥' },
+  { value: 'newest', label: 'Mới thêm', icon: '✨' },
+  { value: 'title', label: 'Tên A → Z', icon: '🔤' },
 ]
 
 

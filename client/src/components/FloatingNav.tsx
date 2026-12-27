@@ -1,7 +1,7 @@
 import type { ComponentType, CSSProperties, SVGProps } from 'react'
 import type { DeadlineView } from '../types/deadline'
 import { viewLabels } from '../utils/viewLabels'
-import { ChartIcon, ExamIcon, ListIcon, TodayIcon, TrashIcon, WeekIcon } from './icons'
+import { ChartIcon, ExamIcon, ListIcon, NoteIcon, TodayIcon, TrashIcon, WeekIcon } from './icons'
 
 
 interface NavItem {
@@ -21,9 +21,13 @@ const navItems: NavItem[] = [
   { view: 'exams', icon: ExamIcon, color: '#f43f5e', activeTextColor: '#ffffff' },
   { view: 'today', icon: TodayIcon, color: '#f97316', activeTextColor: '#ffffff' },
   { view: 'week', icon: WeekIcon, color: '#0ea5e9', activeTextColor: '#ffffff' },
+  { view: 'notes', icon: NoteIcon, color: '#14b8a6', activeTextColor: '#0b0f14' },
   { view: 'stats', icon: ChartIcon, color: '#8b5cf6', activeTextColor: '#ffffff' },
   { view: 'trash', icon: TrashIcon, color: '#64748b', activeTextColor: '#ffffff' },
 ]
+
+/** Điện thoại chỉ đủ chỗ cho 6 mục: Thùng rác chuyển vào menu ảnh đại diện (xem UserMenu) */
+const phoneNavItems = navItems.filter((item) => item.view !== 'trash')
 
 /** Chiều cao mỗi nút trong menu dọc (px), dùng để tính vị trí ô sáng trượt theo */
 const verticalItemHeight = 64
@@ -43,21 +47,12 @@ interface FloatingNavProps {
  * Mỗi mục một màu; ô sáng trượt mượt tới mục đang chọn và đổi sang màu của mục đó.
  */
 export function FloatingNav(props: FloatingNavProps) {
-  const activeIndex = Math.max(navItems.findIndex((item) => item.view === props.currentView), 0)
-  const activeItem = navItems[activeIndex]
-
   return (
     <>
-      <VerticalNav {...props} activeIndex={activeIndex} activeItem={activeItem} />
-      <BottomNav {...props} activeIndex={activeIndex} activeItem={activeItem} />
+      <VerticalNav {...props} />
+      <BottomNav {...props} />
     </>
   )
-}
-
-
-interface NavLayoutProps extends FloatingNavProps {
-  activeIndex: number
-  activeItem: NavItem
 }
 
 
@@ -75,7 +70,9 @@ function indicatorStyle(item: NavItem): CSSProperties {
 }
 
 
-function VerticalNav({ onChangeView, counts, activeIndex, activeItem }: NavLayoutProps) {
+function VerticalNav({ currentView, onChangeView, counts }: FloatingNavProps) {
+  const activeIndex = Math.max(navItems.findIndex((item) => item.view === currentView), 0)
+
   return (
     <nav
       aria-label="Chọn danh sách"
@@ -87,7 +84,7 @@ function VerticalNav({ onChangeView, counts, activeIndex, activeItem }: NavLayou
           aria-hidden="true"
           className={`absolute inset-x-0 top-0 rounded-2xl ${indicatorTransition}`}
           style={{
-            ...indicatorStyle(activeItem),
+            ...indicatorStyle(navItems[activeIndex]),
             height: verticalItemHeight,
             transform: `translateY(${activeIndex * verticalItemHeight}px)`,
           }}
@@ -112,7 +109,10 @@ function VerticalNav({ onChangeView, counts, activeIndex, activeItem }: NavLayou
 }
 
 
-function BottomNav({ onChangeView, counts, activeIndex, activeItem }: NavLayoutProps) {
+function BottomNav({ currentView, onChangeView, counts }: FloatingNavProps) {
+  // -1 khi đang xem Thùng rác: không mục nào sáng
+  const activeIndex = phoneNavItems.findIndex((item) => item.view === currentView)
+
   return (
     <nav
       aria-label="Chọn danh sách"
@@ -120,13 +120,15 @@ function BottomNav({ onChangeView, counts, activeIndex, activeItem }: NavLayoutP
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="relative grid grid-cols-6">
-        <span
-          aria-hidden="true"
-          className={`absolute inset-y-0 left-0 w-1/6 rounded-[22px] ${indicatorTransition}`}
-          style={{ ...indicatorStyle(activeItem), transform: `translateX(${activeIndex * 100}%)` }}
-        />
+        {activeIndex >= 0 && (
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-0 left-0 w-1/6 rounded-[22px] ${indicatorTransition}`}
+            style={{ ...indicatorStyle(phoneNavItems[activeIndex]), transform: `translateX(${activeIndex * 100}%)` }}
+          />
+        )}
 
-        {navItems.map((item, index) => (
+        {phoneNavItems.map((item, index) => (
           <NavButton
             key={item.view}
             item={item}

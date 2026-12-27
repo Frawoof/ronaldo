@@ -12,6 +12,8 @@ interface AppHeaderProps {
   theme: Theme
   onToggleTheme: () => void
   onOpenSettings: () => void
+  onOpenTrash: () => void
+  trashedCount: number
   onSignOut: (everywhere: boolean) => void
 
   /** Logo hiện ở đầu thanh trên máy tính (điện thoại dùng logo nổi ở góc) */
@@ -19,7 +21,9 @@ interface AppHeaderProps {
 }
 
 
-export function AppHeader({ title, user, theme, onToggleTheme, onOpenSettings, onSignOut, logo }: AppHeaderProps) {
+export function AppHeader(props: AppHeaderProps) {
+  const { title, user, theme, onToggleTheme, onOpenSettings, logo } = props
+
   return (
     <header
       className="sticky top-0 z-20 bg-slate-50/80 backdrop-blur-xl dark:bg-night-950/80"
@@ -48,7 +52,13 @@ export function AppHeader({ title, user, theme, onToggleTheme, onOpenSettings, o
           <SettingsIcon />
         </button>
 
-        <UserMenu user={user} onOpenSettings={onOpenSettings} onSignOut={onSignOut} />
+        <UserMenu
+          user={user}
+          onOpenSettings={onOpenSettings}
+          onOpenTrash={props.onOpenTrash}
+          trashedCount={props.trashedCount}
+          onSignOut={props.onSignOut}
+        />
       </div>
     </header>
   )

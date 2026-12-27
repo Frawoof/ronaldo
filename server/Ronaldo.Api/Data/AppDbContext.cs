@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<Tag> Tags => Set<Tag>();
 
+    public DbSet<SubjectNote> SubjectNotes => Set<SubjectNote>();
+
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
@@ -92,6 +94,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
             // CHỐT BẢO MẬT: giống Deadlines
             tag.HasQueryFilter(t => t.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<SubjectNote>(note =>
+        {
+            note.Property(n => n.Title).HasMaxLength(120);
+            note.Property(n => n.Content).HasMaxLength(8000);
+
+            note.HasIndex(n => new { n.UserId, n.TagId });
+
+            note.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Xóa tag thì note vẫn còn, chuyển sang nhóm "Chung" (TagId = null)
+            note.HasOne<Tag>()
+                .WithMany()
+                .HasForeignKey(n => n.TagId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            note.HasQueryFilter(n => n.UserId == currentUserId);
         });
 
 

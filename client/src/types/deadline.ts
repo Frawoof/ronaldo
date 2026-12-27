@@ -58,8 +58,8 @@ export interface CompleteDeadlineResult {
 }
 
 
-/** Các tab xem danh sách. */
-export type DeadlineView = 'all' | 'exams' | 'today' | 'week' | 'stats' | 'trash'
+/** Các mục trên menu. */
+export type DeadlineView = 'all' | 'exams' | 'today' | 'week' | 'notes' | 'stats' | 'trash'
 
 
 /** Cách sắp xếp danh sách */

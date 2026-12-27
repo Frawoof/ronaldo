@@ -232,6 +232,52 @@ namespace Ronaldo.Api.Data.Migrations
                     b.ToTable("ReminderLogs");
                 });
 
+            modelBuilder.Entity("Ronaldo.Api.Models.SubjectNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TagId");
+
+                    b.HasIndex("UserId", "TagId");
+
+                    b.ToTable("SubjectNotes");
+                });
+
             modelBuilder.Entity("Ronaldo.Api.Models.Tag", b =>
                 {
                     b.Property<Guid>("Id")
@@ -339,6 +385,20 @@ namespace Ronaldo.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Deadline");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.SubjectNote", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Ronaldo.Api.Models.Tag", b =>
