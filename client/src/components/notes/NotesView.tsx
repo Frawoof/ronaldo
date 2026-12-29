@@ -14,7 +14,7 @@ import { GradePanel } from './GradePanel'
 import { NoteCard } from './NoteCard'
 import { NoteEditor } from './NoteEditor'
 import { NoteList, type NoteDragProps } from './NoteList'
-import { SubjectGrid } from './SubjectGrid'
+import { SubjectList } from './SubjectList'
 
 
 interface NotesViewProps {
@@ -200,9 +200,9 @@ export function NotesView(props: NotesViewProps) {
             <BackIcon />
           </button>
 
-          <h2 className="flex min-w-0 items-center gap-2 text-xl font-bold">
+          <h2 className="flex min-w-0 items-baseline gap-2 text-xl font-bold leading-snug">
             <span className="size-3 shrink-0 rounded-full bg-slate-500" style={{ backgroundColor: openSubject.tag?.color }} />
-            <span className="truncate">{openSubject.tag?.name ?? 'Chung'}</span>
+            <span className="min-w-0 break-words">{openSubject.tag?.name ?? 'Chung'}</span>
           </h2>
         </div>
       )}
@@ -232,7 +232,7 @@ export function NotesView(props: NotesViewProps) {
 
 
       {!showsNoteLists && (
-        <SubjectGrid subjects={subjects} onOpenSubject={openSubjectAndClearSearch} onCreateTag={props.onCreateTag} />
+        <SubjectList subjects={subjects} onOpenSubject={openSubjectAndClearSearch} onCreateTag={props.onCreateTag} />
       )}
 
 

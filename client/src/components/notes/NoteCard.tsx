@@ -99,10 +99,10 @@ export function NoteCard(props: NoteCardProps) {
           </p>
         )}
 
-        {note.title && <h3 className="break-words text-lg font-semibold leading-snug">{note.title}</h3>}
+        {note.title && <h3 className="break-words text-xl font-semibold leading-snug">{note.title}</h3>}
 
         {note.content && (
-          <p className={`whitespace-pre-line break-words leading-relaxed ${note.title ? 'mt-1 text-slate-600 dark:text-slate-300' : ''}`}>
+          <p className={`whitespace-pre-line break-words text-[1.0625rem] leading-relaxed text-slate-700 dark:text-slate-200 ${note.title ? 'mt-1' : ''}`}>
             {linkify(note.content)}
           </p>
         )}
