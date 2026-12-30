@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react'
+import { useLeaveAnimation } from '../../hooks/useLeaveAnimation'
 import type { ReorderHandleProps } from '../../hooks/useReorder'
 import type { SubjectNote } from '../../types/note'
 import type { Tag } from '../../types/tag'
@@ -30,9 +31,6 @@ interface NoteCardProps {
 }
 
 
-/** Đợi thẻ trượt đi xong mới xóa thật (khớp với .card-leave trong index.css) */
-const leaveAnimationMs = 260
-
 const actionClass =
   'grid size-10 place-items-center rounded-xl text-slate-400 transition-all duration-150 hover:scale-110 active:scale-95'
 
@@ -42,7 +40,7 @@ export function NoteCard(props: NoteCardProps) {
 
   // Chỉ chạy hiệu ứng lúc thẻ mới hiện ra; kéo thả đổi chỗ thẻ thì không chạy lại
   const [isEntering, setIsEntering] = useState(true)
-  const [isLeaving, setIsLeaving] = useState(false)
+  const { isLeaving, leaveThenDelete } = useLeaveAnimation(props.onDelete)
 
   const heading = noteHeading(note)
 
@@ -52,16 +50,6 @@ export function NoteCard(props: NoteCardProps) {
 
     if (!isSelectingText && !(event.target as HTMLElement).closest('button, a')) {
       props.onEdit()
-    }
-  }
-
-
-  const handleDelete = async () => {
-    setIsLeaving(true)
-    await new Promise((resolve) => window.setTimeout(resolve, leaveAnimationMs))
-
-    if (!(await props.onDelete())) {
-      setIsLeaving(false)
     }
   }
 
@@ -99,7 +87,7 @@ export function NoteCard(props: NoteCardProps) {
           </p>
         )}
 
-        {note.title && <h3 className="break-words text-xl font-semibold leading-snug">{note.title}</h3>}
+        {note.title && <h3 className="break-words text-xl font-semibold leading-snug">{linkify(note.title)}</h3>}
 
         {note.content && (
           <p className={`whitespace-pre-line break-words text-[1.0625rem] leading-relaxed text-slate-700 dark:text-slate-200 ${note.title ? 'mt-1' : ''}`}>
@@ -138,7 +126,7 @@ export function NoteCard(props: NoteCardProps) {
 
         <button
           type="button"
-          onClick={() => void handleDelete()}
+          onClick={() => void leaveThenDelete()}
           aria-label={`Xóa "${heading}"`}
           title="Xóa"
           className={`${actionClass} hover:bg-red-500/15 hover:text-red-500`}

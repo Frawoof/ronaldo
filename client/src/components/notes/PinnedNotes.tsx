@@ -23,7 +23,7 @@ export function PinnedNotes({ notes, tag, onOpenSubject }: PinnedNotesProps) {
             className="rounded-2xl border-l-4 bg-slate-100 px-4 py-3 dark:bg-night-800"
             style={{ borderLeftColor: tag.color }}
           >
-            {note.title && <h4 className="break-words font-semibold leading-snug">{note.title}</h4>}
+            {note.title && <h4 className="break-words font-semibold leading-snug">{linkify(note.title)}</h4>}
 
             {/* Note dài thì cắt bớt để không đẩy phần còn lại của deadline xuống quá xa */}
             {note.content && (

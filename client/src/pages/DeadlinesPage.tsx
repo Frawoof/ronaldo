@@ -520,6 +520,8 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
               store={noteStore}
               tags={tagStore.tags}
               onCreateTag={tagStore.createTag}
+              onUpdateTag={tagStore.updateTag}
+              onDeleteTag={handleDeleteTag}
               gradeDrafts={gradeDrafts}
               onSaveGrades={tagStore.saveGrades}
               deadlines={deadlines.activeDeadlines}

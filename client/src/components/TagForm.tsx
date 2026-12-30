@@ -3,31 +3,40 @@ import type { SaveTagInput, Tag } from '../types/tag'
 import { tagColors } from '../utils/deadlineOptions'
 
 
-interface TagCreateFormProps {
-  onCreateTag: (input: SaveTagInput) => Promise<Tag>
-  onCreated: (tag: Tag) => void
+interface TagFormProps {
+  /** Tag đang sửa; bỏ trống = tạo tag mới */
+  initialValue?: SaveTagInput
+
+  onSave: (input: SaveTagInput) => Promise<Tag>
+  onSaved: (tag: Tag) => void
   onCancel: () => void
   submitLabel?: string
 }
 
 
-/** Ô nhỏ để tạo tag / môn học mới: tên + màu. */
-export function TagCreateForm({ onCreateTag, onCreated, onCancel, submitLabel = 'Tạo tag' }: TagCreateFormProps) {
-  const [name, setName] = useState('')
-  const [selectedColor, setSelectedColor] = useState(tagColors[0])
+/** Ô nhỏ để tạo hoặc sửa tag / môn học: tên + màu. */
+export function TagForm({ initialValue, onSave, onSaved, onCancel, submitLabel = 'Tạo tag' }: TagFormProps) {
+  const [name, setName] = useState(initialValue?.name ?? '')
+  const [selectedColor, setSelectedColor] = useState(initialValue?.color ?? tagColors[0])
+  const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
 
-  const handleCreate = async () => {
+  const handleSave = async () => {
+    if (isSaving) return
+
     if (!name.trim()) {
       setErrorMessage('Nhập tên trước đã.')
       return
     }
 
+    setIsSaving(true)
+
     try {
-      onCreated(await onCreateTag({ name: name.trim(), color: selectedColor }))
+      onSaved(await onSave({ name: name.trim(), color: selectedColor }))
     } catch (error) {
       setErrorMessage((error as Error).message)
+      setIsSaving(false)
     }
   }
 
@@ -39,10 +48,10 @@ export function TagCreateForm({ onCreateTag, onCreated, onCancel, submitLabel = 
         value={name}
         onChange={(event) => setName(event.target.value)}
         onKeyDown={(event) => {
-          // Enter trong ô này tạo tag, không gửi cả form bên ngoài
+          // Enter trong ô này lưu tag, không gửi cả form bên ngoài
           if (event.key === 'Enter') {
             event.preventDefault()
-            void handleCreate()
+            void handleSave()
           }
         }}
         placeholder="Ví dụ: Toán rời rạc"
@@ -74,8 +83,13 @@ export function TagCreateForm({ onCreateTag, onCreated, onCancel, submitLabel = 
           Hủy
         </button>
 
-        <button type="button" onClick={() => void handleCreate()} className="h-9 rounded-lg bg-gold px-3 text-sm font-semibold text-night-950">
-          {submitLabel}
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          disabled={isSaving}
+          className="h-9 rounded-lg bg-gold px-3 text-sm font-semibold text-night-950 disabled:opacity-50"
+        >
+          {isSaving ? 'Đang lưu...' : submitLabel}
         </button>
       </div>
     </div>

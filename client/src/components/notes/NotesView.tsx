@@ -21,6 +21,10 @@ interface NotesViewProps {
   store: NoteStore
   tags: Tag[]
   onCreateTag: (input: SaveTagInput) => Promise<Tag>
+  onUpdateTag: (id: string, input: SaveTagInput) => Promise<Tag>
+
+  /** Tự hỏi lại trước khi xóa */
+  onDeleteTag: (id: string) => Promise<void>
 
   /** Bảng điểm đang sửa dở, theo id môn */
   gradeDrafts: DraftStore<GradeDraft>
@@ -120,6 +124,11 @@ export function NotesView(props: NotesViewProps) {
   }
 
 
+  const startEditingNote = (note: SubjectNote) => {
+    store.setDraft(note.id, { title: note.title, content: note.content, tagId: note.tagId })
+  }
+
+
   const saveEditedNote = async (noteId: string): Promise<boolean> => {
     const updated = await store.updateNote(noteId, store.drafts[noteId])
 
@@ -144,36 +153,39 @@ export function NotesView(props: NotesViewProps) {
 
   // ---------- Giao diện ----------
 
-  const renderNote = (note: SubjectNote, dragProps: NoteDragProps) => {
+  /** Ô soạn của note đang sửa; note không đang sửa thì trả về null */
+  const renderNoteEditor = (note: SubjectNote) => {
     const draft = store.drafts[note.id]
 
-    if (draft) {
-      return (
-        <NoteEditor
-          draft={draft}
-          onChangeDraft={(nextDraft) => store.setDraft(note.id, nextDraft)}
-          onSave={() => saveEditedNote(note.id)}
-          onCancel={() => store.closeDraft(note.id)}
-          tags={tags}
-          onCreateTag={props.onCreateTag}
-        />
-      )
-    }
+    if (!draft) return null
 
     return (
+      <NoteEditor
+        draft={draft}
+        onChangeDraft={(nextDraft) => store.setDraft(note.id, nextDraft)}
+        onSave={() => saveEditedNote(note.id)}
+        onCancel={() => store.closeDraft(note.id)}
+        tags={tags}
+        onCreateTag={props.onCreateTag}
+      />
+    )
+  }
+
+
+  const renderNote = (note: SubjectNote, dragProps: NoteDragProps) =>
+    renderNoteEditor(note) ?? (
       <NoteCard
         note={note}
         tag={tags.find((tag) => tag.id === note.tagId) ?? null}
         now={now}
         showSubject={!openSubject}
         isNew={note.id === newNoteId}
-        onEdit={() => store.setDraft(note.id, { title: note.title, content: note.content, tagId: note.tagId })}
+        onEdit={() => startEditingNote(note)}
         onTogglePin={() => void store.setPinned(note.id, !note.isPinned)}
         onDelete={() => deleteNote(note)}
         {...dragProps}
       />
     )
-  }
 
 
   const canReorder = openSubject !== null && sortMode === 'manual' && !isSearching
@@ -232,7 +244,16 @@ export function NotesView(props: NotesViewProps) {
 
 
       {!showsNoteLists && (
-        <SubjectList subjects={subjects} onOpenSubject={openSubjectAndClearSearch} onCreateTag={props.onCreateTag} />
+        <SubjectList
+          subjects={subjects}
+          onOpenSubject={openSubjectAndClearSearch}
+          onCreateTag={props.onCreateTag}
+          onUpdateTag={props.onUpdateTag}
+          onDeleteTag={props.onDeleteTag}
+          renderNoteEditor={renderNoteEditor}
+          onEditNote={startEditingNote}
+          onDeleteNote={deleteNote}
+        />
       )}
 
 

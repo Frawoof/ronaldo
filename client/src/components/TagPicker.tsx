@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { SaveTagInput, Tag } from '../types/tag'
 import { PlusIcon } from './icons'
-import { TagCreateForm } from './TagCreateForm'
+import { TagForm } from './TagForm'
 
 
 interface TagPickerProps {
@@ -51,9 +51,9 @@ export function TagPicker({ tags, selectedTagId, onSelect, onCreateTag, emptyLab
 
 
       {isCreating && (
-        <TagCreateForm
-          onCreateTag={onCreateTag}
-          onCreated={(created) => {
+        <TagForm
+          onSave={onCreateTag}
+          onSaved={(created) => {
             onSelect(created.id)
             setIsCreating(false)
           }}

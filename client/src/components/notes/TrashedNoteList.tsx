@@ -78,7 +78,7 @@ function TrashedNoteCard({ note, tag, now, onRestore, onDeletePermanently }: Tra
           {tag ? <TagBadge tag={tag} /> : 'Chung'}
         </p>
 
-        {note.title && <h3 className="break-words text-lg font-semibold leading-snug">{note.title}</h3>}
+        {note.title && <h3 className="break-words text-lg font-semibold leading-snug">{linkify(note.title)}</h3>}
 
         {note.content && (
           <p className="whitespace-pre-line break-words leading-relaxed text-slate-600 dark:text-slate-300">
