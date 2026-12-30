@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
 import { UnauthorizedError } from '../api/httpClient'
 import * as notesApi from '../api/notesApi'
-import type { SaveNoteInput, SubjectNote } from '../types/note'
+import type { NoteDraft, SaveNoteInput, SubjectNote } from '../types/note'
+import { checkFiles } from '../utils/noteFiles'
 import { readCache, writeCache } from '../utils/offlineCache'
+import { shrinkImage } from '../utils/shrinkImage'
 import { useDrafts } from './useDrafts'
 
 
 const cacheKey = 'notes'
 
 
+/** Bản sao lưu trên máy từ trước khi có file đính kèm thì thiếu trường files. */
+function readCachedNotes(): SubjectNote[] | null {
+  return readCache<SubjectNote[]>(cacheKey)?.map((note) => ({ ...note, files: note.files ?? [] })) ?? null
+}
+
+
 /** Note theo môn học, và các bản đang gõ dở. */
 export function useNotes(onUnauthorized: () => void) {
-  const [cachedNotes] = useState(() => readCache<SubjectNote[]>(cacheKey))
+  const [cachedNotes] = useState(readCachedNotes)
 
   const [notes, setNotes] = useState<SubjectNote[]>(cachedNotes ?? [])
   const [trashedNotes, setTrashedNotes] = useState<SubjectNote[]>([])
@@ -19,7 +27,7 @@ export function useNotes(onUnauthorized: () => void) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   /** Khóa: id của note đang sửa, hoặc "new:<id môn>" cho note mới */
-  const { drafts, setDraft, closeDraft } = useDrafts<SaveNoteInput>()
+  const { drafts, setDraft, closeDraft } = useDrafts<NoteDraft>()
 
 
   useEffect(() => {
@@ -113,6 +121,58 @@ export function useNotes(onUnauthorized: () => void) {
   }
 
 
+  // ---------- File đính kèm ----------
+
+  /** Tải từng file lên note. Trả về các file chưa tải được (lỗi thì dừng, file sau cũng chưa tải). */
+  const uploadFiles = async (noteId: string, files: File[]): Promise<File[]> => {
+    for (const [index, file] of files.entries()) {
+      const updated = await runSafely(() => notesApi.uploadNoteFile(noteId, file))
+
+      if (!updated) {
+        return files.slice(index)
+      }
+
+      replaceNote(updated)
+    }
+
+    return []
+  }
+
+
+  const removeFiles = async (noteId: string, fileIds: string[]): Promise<boolean> => {
+    for (const fileId of fileIds) {
+      const updated = await runSafely(() => notesApi.deleteNoteFile(noteId, fileId))
+
+      if (!updated) return false
+
+      replaceNote(updated)
+    }
+
+    return true
+  }
+
+
+  /** Chọn ra các file hợp lệ, thu nhỏ ảnh; file không nhận được thì báo lỗi. */
+  const prepareFiles = async (files: File[], currentCount: number): Promise<File[]> => {
+    // Thu nhỏ trước rồi mới xét dung lượng: ảnh chụp 12MB vẫn dùng được
+    const { accepted, problems } = checkFiles(await Promise.all(files.map(shrinkImage)), currentCount)
+
+    setErrorMessage(problems.length > 0 ? problems.join(' ') : null)
+
+    return accepted
+  }
+
+
+  /** Thả file thẳng vào một note đang xem: tải lên luôn. */
+  const attachFiles = async (note: SubjectNote, files: File[]): Promise<void> => {
+    const accepted = await prepareFiles(files, note.files.length)
+
+    if (accepted.length > 0) {
+      await uploadFiles(note.id, accepted)
+    }
+  }
+
+
   const setPinned = async (id: string, isPinned: boolean): Promise<void> => {
     const updated = await runSafely(() => notesApi.pinNote(id, isPinned))
 
@@ -192,6 +252,10 @@ export function useNotes(onUnauthorized: () => void) {
     closeDraft,
     createNote,
     updateNote,
+    uploadFiles,
+    removeFiles,
+    prepareFiles,
+    attachFiles,
     setPinned,
     reorderNotes,
     deleteNote,

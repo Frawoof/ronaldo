@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react'
+import { useFileDrop } from '../../hooks/useFileDrop'
 import { useLeaveAnimation } from '../../hooks/useLeaveAnimation'
 import type { ReorderHandleProps } from '../../hooks/useReorder'
 import type { SubjectNote } from '../../types/note'
@@ -8,6 +9,7 @@ import { linkify } from '../../utils/linkify'
 import { noteHeading } from '../../utils/noteFilters'
 import { GripIcon, PencilIcon, PinIcon, TrashIcon } from '../icons'
 import { TagBadge } from '../TagBadge'
+import { NoteFiles } from './NoteFiles'
 
 
 interface NoteCardProps {
@@ -28,6 +30,9 @@ interface NoteCardProps {
   onEdit: () => void
   onTogglePin: () => void
   onDelete: () => Promise<boolean>
+
+  /** Thả file từ máy tính vào note */
+  onAttachFiles: (files: File[]) => Promise<void>
 }
 
 
@@ -41,6 +46,7 @@ export function NoteCard(props: NoteCardProps) {
   // Chỉ chạy hiệu ứng lúc thẻ mới hiện ra; kéo thả đổi chỗ thẻ thì không chạy lại
   const [isEntering, setIsEntering] = useState(true)
   const { isLeaving, leaveThenDelete } = useLeaveAnimation(props.onDelete)
+  const { isDropTarget, isHandlingDrop, dropProps } = useFileDrop(props.onAttachFiles)
 
   const heading = noteHeading(note)
 
@@ -59,9 +65,10 @@ export function NoteCard(props: NoteCardProps) {
   return (
     <article
       onClick={openUnlessInteractive}
+      {...dropProps}
       onAnimationEnd={() => setIsEntering(false)}
       className={`${effectClass} flex cursor-pointer items-start gap-2 rounded-2xl border border-l-4 border-slate-200 bg-white p-4 shadow-sm transition-[box-shadow,background-color] duration-200 hover:bg-amber-50/60 hover:shadow-lg hover:shadow-gold/15 dark:border-night-800 dark:bg-night-900 dark:hover:bg-night-800 dark:hover:shadow-gold/10 ${
-        isDragging ? 'shadow-2xl shadow-gold/30 ring-2 ring-gold/60' : ''
+        isDragging ? 'shadow-2xl shadow-gold/30 ring-2 ring-gold/60' : isDropTarget ? 'ring-2 ring-gold' : ''
       }`}
       style={{ borderLeftColor: tag?.color ?? '#64748b' }}
     >
@@ -94,6 +101,9 @@ export function NoteCard(props: NoteCardProps) {
             {linkify(note.content)}
           </p>
         )}
+
+        <NoteFiles note={note} />
+        {isHandlingDrop && <p className="mt-2 text-sm text-gold-dark dark:text-gold">Đang tải file lên...</p>}
 
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           {formatEditedAgo(new Date(note.updatedAt), now)}

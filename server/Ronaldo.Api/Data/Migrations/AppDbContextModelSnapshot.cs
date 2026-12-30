@@ -179,6 +179,52 @@ namespace Ronaldo.Api.Data.Migrations
                     b.ToTable("DeadlineShares");
                 });
 
+            modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NoteId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("NoteFiles");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.NoteFileContent", b =>
+                {
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("FileId");
+
+                    b.ToTable("NoteFileContents", (string)null);
+                });
+
             modelBuilder.Entity("Ronaldo.Api.Models.PushDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -371,6 +417,32 @@ namespace Ronaldo.Api.Data.Migrations
                     b.Navigation("Deadline");
                 });
 
+            modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.SubjectNote", null)
+                        .WithMany("Files")
+                        .HasForeignKey("NoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.NoteFileContent", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.NoteFile", "File")
+                        .WithOne("Content")
+                        .HasForeignKey("Ronaldo.Api.Models.NoteFileContent", "FileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("File");
+                });
+
             modelBuilder.Entity("Ronaldo.Api.Models.PushDevice", b =>
                 {
                     b.HasOne("Ronaldo.Api.Models.AppUser", null)
@@ -442,6 +514,16 @@ namespace Ronaldo.Api.Data.Migrations
                         });
 
                     b.Navigation("Grades");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>
+                {
+                    b.Navigation("Content");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.SubjectNote", b =>
+                {
+                    b.Navigation("Files");
                 });
 #pragma warning restore 612, 618
         }

@@ -19,6 +19,7 @@ interface SubjectListProps {
   renderNoteEditor: (note: SubjectNote) => ReactNode | null
   onEditNote: (note: SubjectNote) => void
   onDeleteNote: (note: SubjectNote) => Promise<boolean>
+  onAttachFiles: (note: SubjectNote, files: File[]) => Promise<void>
 }
 
 

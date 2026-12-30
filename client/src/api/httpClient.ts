@@ -40,8 +40,11 @@ export async function request<TResponse>(
     'X-Requested-With': 'fetch',
   }
 
+  // File thì gửi nguyên nội dung, còn lại gửi dạng JSON
+  const isFile = body instanceof Blob
+
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json'
+    headers['Content-Type'] = isFile ? 'application/octet-stream' : 'application/json'
   }
 
 
@@ -52,7 +55,7 @@ export async function request<TResponse>(
       method,
       headers,
       credentials: 'same-origin',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')

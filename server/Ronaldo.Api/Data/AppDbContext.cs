@@ -16,6 +16,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<SubjectNote> SubjectNotes => Set<SubjectNote>();
 
+    public DbSet<NoteFile> NoteFiles => Set<NoteFile>();
+
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
@@ -111,6 +113,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
             note.HasIndex(n => new { n.UserId, n.TagId });
 
+            note.Navigation(n => n.Files).AutoInclude();
+
             note.HasOne<AppUser>()
                 .WithMany()
                 .HasForeignKey(n => n.UserId)
@@ -124,6 +128,42 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
             // CHỐT BẢO MẬT: giống Deadlines
             note.HasQueryFilter(n => n.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<NoteFile>(file =>
+        {
+            file.Property(f => f.Name).HasMaxLength(200);
+
+            file.HasIndex(f => f.UserId);
+
+            file.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(f => f.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Xóa hẳn note thì file cũng mất; note còn trong thùng rác thì file còn
+            file.HasOne<SubjectNote>()
+                .WithMany(n => n.Files)
+                .HasForeignKey(f => f.NoteId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            file.HasQueryFilter(f => f.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<NoteFileContent>(content =>
+        {
+            content.ToTable("NoteFileContents");
+            content.HasKey(c => c.FileId);
+
+            content.HasOne(c => c.File)
+                .WithOne(f => f.Content)
+                .HasForeignKey<NoteFileContent>(c => c.FileId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            content.HasQueryFilter(c => c.File!.UserId == currentUserId);
         });
 
 

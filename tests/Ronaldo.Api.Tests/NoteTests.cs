@@ -66,7 +66,7 @@ public class NoteTests(RonaldoApiFactory factory) : IClassFixture<RonaldoApiFact
         var borrowTag = await strangerClient.PostAsJsonAsync("/api/notes", new SaveNoteRequest("Mượn môn", "", tag.Id), ApiJson.Options);
 
         Assert.Equal(HttpStatusCode.BadRequest, borrowTag.StatusCode);
-        Assert.Equal(before, Assert.Single(await GetNotesAsync(ownerClient)));
+        Assert.Equivalent(before, Assert.Single(await GetNotesAsync(ownerClient)), strict: true);
 
 
         // Chủ xóa rồi thì người lạ cũng không thấy trong thùng rác, không khôi phục hay xóa hẳn được
@@ -135,7 +135,7 @@ public class NoteTests(RonaldoApiFactory factory) : IClassFixture<RonaldoApiFact
         Assert.Empty(await GetNotesAsync(client));
 
         await client.PostAsync($"/api/notes/{note.Id}/restore", null);
-        Assert.Equal(before, Assert.Single(await GetNotesAsync(client)));
+        Assert.Equivalent(before, Assert.Single(await GetNotesAsync(client)), strict: true);
     }
 
 

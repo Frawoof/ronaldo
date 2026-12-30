@@ -1,13 +1,21 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { SaveNoteInput } from '../../types/note'
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useFileDrop } from '../../hooks/useFileDrop'
+import type { NoteDraft, NoteFile } from '../../types/note'
 import type { SaveTagInput, Tag } from '../../types/tag'
 import { TagBadge } from '../TagBadge'
 import { TagPicker } from '../TagPicker'
+import { NoteFilePicker } from './NoteFilePicker'
 
 
 interface NoteEditorProps {
-  draft: SaveNoteInput
-  onChangeDraft: (draft: SaveNoteInput) => void
+  draft: NoteDraft
+  onChangeDraft: (draft: NoteDraft) => void
+
+  /** File note đang có trên server */
+  savedFiles: NoteFile[]
+
+  /** Lọc file không hợp lệ và thu nhỏ ảnh */
+  onPrepareFiles: (files: File[], currentCount: number) => Promise<File[]>
 
   /** Trả về true nếu lưu được */
   onSave: () => Promise<boolean>
@@ -19,15 +27,59 @@ interface NoteEditorProps {
 
 
 /** Ô soạn note, dùng cho cả thêm mới lẫn sửa ngay tại chỗ của thẻ. */
-export function NoteEditor({ draft, onChangeDraft, onSave, onCancel, tags, onCreateTag }: NoteEditorProps) {
+export function NoteEditor(props: NoteEditorProps) {
+  const { draft, onChangeDraft, savedFiles, onPrepareFiles, onSave, onCancel, tags, onCreateTag } = props
+
   const [isSaving, setIsSaving] = useState(false)
   const [isPickingSubject, setIsPickingSubject] = useState(false)
 
   // Note chỉ có nội dung thì đặt con trỏ vào nội dung, còn lại vào tiêu đề
   const [focusesContent] = useState(() => !draft.title && draft.content !== '')
 
-  const isEmpty = !draft.title.trim() && !draft.content.trim()
+  const keptFiles = savedFiles.filter((file) => !draft.removedFileIds.includes(file.id))
+  const fileCount = keptFiles.length + draft.newFiles.length
+
+  const isEmpty = !draft.title.trim() && !draft.content.trim() && fileCount === 0
   const currentTag = tags.find((tag) => tag.id === draft.tagId) ?? null
+
+
+  // Thu nhỏ ảnh mất một lúc, trong lúc đó vẫn gõ được: luôn thêm file vào bản nháp mới nhất
+  const latestDraft = useRef<NoteDraft | null>(draft)
+
+  useEffect(() => {
+    latestDraft.current = draft
+
+    // Ô soạn đã đóng thì thôi, không mở lại bản nháp
+    return () => {
+      latestDraft.current = null
+    }
+  }, [draft])
+
+
+  const addFiles = async (files: File[]) => {
+    if (files.length === 0) return
+
+    const accepted = await onPrepareFiles(files, fileCount)
+    const current = latestDraft.current
+
+    if (current) {
+      onChangeDraft({ ...current, newFiles: [...current.newFiles, ...accepted] })
+    }
+  }
+
+
+  const { isDropTarget, dropProps } = useFileDrop(addFiles)
+
+
+  // Dán ảnh chụp màn hình (Ctrl + V). Copy từ Word có cả chữ lẫn ảnh thì chỉ dán chữ như thường.
+  const pasteFiles = (event: ClipboardEvent) => {
+    const files = [...event.clipboardData.files]
+
+    if (files.length > 0 && !event.clipboardData.getData('text/plain')) {
+      event.preventDefault()
+      void addFiles(files)
+    }
+  }
 
 
   const save = async () => {
@@ -60,7 +112,11 @@ export function NoteEditor({ draft, onChangeDraft, onSave, onCancel, tags, onCre
     <form
       onSubmit={handleSubmit}
       onKeyDown={saveOnShortcut}
-      className="card-enter flex flex-col gap-3 rounded-2xl border border-gold/60 bg-white p-4 shadow-lg shadow-gold/10 dark:bg-night-900"
+      onPaste={pasteFiles}
+      {...dropProps}
+      className={`card-enter flex flex-col gap-3 rounded-2xl border border-gold/60 bg-white p-4 shadow-lg shadow-gold/10 dark:bg-night-900 ${
+        isDropTarget ? 'ring-2 ring-gold' : ''
+      }`}
     >
       <input
         type="text"
@@ -83,6 +139,15 @@ export function NoteEditor({ draft, onChangeDraft, onSave, onCancel, tags, onCre
         maxLength={8000}
         autoFocus={focusesContent}
         className="field-sizing-content max-h-[60dvh] min-h-28 w-full resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-base leading-relaxed outline-none focus:border-gold dark:border-night-700 dark:bg-night-950"
+      />
+
+
+      <NoteFilePicker
+        savedFiles={keptFiles}
+        newFiles={draft.newFiles}
+        onAddFiles={(files) => void addFiles(files)}
+        onRemoveSaved={(fileId) => onChangeDraft({ ...draft, removedFileIds: [...draft.removedFileIds, fileId] })}
+        onRemoveNew={(index) => onChangeDraft({ ...draft, newFiles: draft.newFiles.filter((_, i) => i !== index) })}
       />
 
 

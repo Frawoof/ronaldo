@@ -1,6 +1,14 @@
 // Kiểu dữ liệu khớp với NoteResponse / SaveNoteRequest bên backend.
 
 
+/** Một file đính kèm; nội dung tải riêng khi cần (xem utils/noteFiles.ts). */
+export interface NoteFile {
+  id: string
+  name: string
+  sizeBytes: number
+}
+
+
 /** Một note nhỏ của môn học, ví dụ "Tính điểm: B × C". */
 export interface SubjectNote {
   id: string
@@ -22,6 +30,8 @@ export interface SubjectNote {
 
   /** Lần cuối sửa chữ hoặc đổi môn (ghim, kéo thả không tính) */
   updatedAt: string
+
+  files: NoteFile[]
 }
 
 
@@ -29,6 +39,13 @@ export interface SaveNoteInput {
   title: string
   content: string
   tagId: string | null
+}
+
+
+/** Note đang soạn: chữ, cộng các thay đổi về file chưa lưu */
+export interface NoteDraft extends SaveNoteInput {
+  newFiles: File[]
+  removedFileIds: string[]
 }
 
 

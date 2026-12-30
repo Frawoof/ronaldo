@@ -48,3 +48,13 @@ export function restoreNote(id: string): Promise<SubjectNote> {
 export function deleteNotePermanently(id: string): Promise<void> {
   return request<void>('DELETE', `${basePath}/${id}/permanent`)
 }
+
+
+export function uploadNoteFile(noteId: string, file: File): Promise<SubjectNote> {
+  return request<SubjectNote>('POST', `${basePath}/${noteId}/files?name=${encodeURIComponent(file.name)}`, file)
+}
+
+
+export function deleteNoteFile(noteId: string, fileId: string): Promise<SubjectNote> {
+  return request<SubjectNote>('DELETE', `${basePath}/${noteId}/files/${fileId}`)
+}

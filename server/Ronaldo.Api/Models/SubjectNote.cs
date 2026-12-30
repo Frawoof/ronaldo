@@ -18,6 +18,9 @@ public class SubjectNote
 
     public string Content { get; set; } = "";
 
+    /// <summary>File đính kèm (chỉ thông tin, không có nội dung). Luôn được tải cùng note.</summary>
+    public List<NoteFile> Files { get; set; } = [];
+
     /// <summary>Ghim lên đầu môn.</summary>
     public bool IsPinned { get; set; }
 

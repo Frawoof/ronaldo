@@ -16,6 +16,7 @@ function note(id: string, extra: Partial<SubjectNote> = {}): SubjectNote {
     deletedAt: null,
     createdAt: '2026-12-20T00:00:00Z',
     updatedAt: '2026-12-20T00:00:00Z',
+    files: [],
     ...extra,
   }
 }

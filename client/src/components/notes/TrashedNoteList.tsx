@@ -7,6 +7,7 @@ import { noteHeading } from '../../utils/noteFilters'
 import { IconButton } from '../IconButton'
 import { RestoreIcon, TrashIcon } from '../icons'
 import { TagBadge } from '../TagBadge'
+import { NoteFiles } from './NoteFiles'
 
 
 interface TrashedNoteListProps {
@@ -85,6 +86,8 @@ function TrashedNoteCard({ note, tag, now, onRestore, onDeletePermanently }: Tra
             {linkify(note.content)}
           </p>
         )}
+
+        <NoteFiles note={note} />
 
         {note.deletedAt && (
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">

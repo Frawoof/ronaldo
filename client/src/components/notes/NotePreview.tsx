@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { useFileDrop } from '../../hooks/useFileDrop'
 import { useLeaveAnimation } from '../../hooks/useLeaveAnimation'
 import type { SubjectNote } from '../../types/note'
 import { linkify } from '../../utils/linkify'
 import { noteHeading } from '../../utils/noteFilters'
 import { IconButton } from '../IconButton'
 import { PencilIcon, PinIcon, TrashIcon } from '../icons'
+import { NoteFiles } from './NoteFiles'
 
 
 interface NotePreviewProps {
@@ -15,16 +17,20 @@ interface NotePreviewProps {
 
   onEdit: () => void
   onDelete: () => Promise<boolean>
+
+  /** Thả file từ máy tính vào note */
+  onAttachFiles: (files: File[]) => Promise<void>
 }
 
 
 /** Link dài chỉ chiếm một dòng cho đỡ rối; bấm hoặc copy vẫn ra link đầy đủ */
-const oneLineLinkClasses = '[&_a]:inline-block [&_a]:max-w-full [&_a]:truncate [&_a]:align-bottom'
+const oneLineLinkClasses = '[&_p_a]:inline-block [&_p_a]:max-w-full [&_p_a]:truncate [&_p_a]:align-bottom'
 
 
 /** Một note trên thẻ môn: chữ to như khi mở ra, dài quá 3 dòng thì cắt bớt, sửa và xóa được ngay. */
-export function NotePreview({ note, editor, onEdit, onDelete }: NotePreviewProps) {
+export function NotePreview({ note, editor, onEdit, onDelete, onAttachFiles }: NotePreviewProps) {
   const { isLeaving, leaveThenDelete } = useLeaveAnimation(onDelete)
+  const { isDropTarget, isHandlingDrop, dropProps } = useFileDrop(onAttachFiles)
 
   const heading = noteHeading(note)
 
@@ -35,7 +41,12 @@ export function NotePreview({ note, editor, onEdit, onDelete }: NotePreviewProps
 
 
   return (
-    <li className={`flex items-start gap-2 py-3 text-[1.0625rem] leading-relaxed ${isLeaving ? 'card-leave' : ''}`}>
+    <li
+      className={`flex items-start gap-2 py-3 text-[1.0625rem] leading-relaxed ${isLeaving ? 'card-leave' : ''} ${
+        isDropTarget ? 'rounded-xl bg-gold/10 ring-2 ring-gold' : ''
+      }`}
+      {...dropProps}
+    >
       {note.isPinned && <PinIcon width={16} height={16} fill="currentColor" className="mt-1.5 shrink-0 text-gold" />}
 
       <div className={`min-w-0 flex-1 ${oneLineLinkClasses}`}>
@@ -46,6 +57,9 @@ export function NotePreview({ note, editor, onEdit, onDelete }: NotePreviewProps
             {linkify(note.content)}
           </p>
         )}
+
+        <NoteFiles note={note} />
+        {isHandlingDrop && <p className="mt-2 text-sm text-gold-dark dark:text-gold">Đang tải file lên...</p>}
       </div>
 
       {/* Lề âm: nút to dễ bấm mà không làm dòng note cao thêm */}

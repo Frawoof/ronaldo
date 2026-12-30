@@ -22,6 +22,7 @@ interface SubjectCardProps {
   renderNoteEditor: (note: SubjectNote) => ReactNode | null
   onEditNote: (note: SubjectNote) => void
   onDeleteNote: (note: SubjectNote) => Promise<boolean>
+  onAttachFiles: (note: SubjectNote, files: File[]) => Promise<void>
 }
 
 
@@ -118,6 +119,7 @@ export function SubjectCard(props: SubjectCardProps) {
               editor={editor}
               onEdit={() => props.onEditNote(note)}
               onDelete={() => props.onDeleteNote(note)}
+              onAttachFiles={(files) => props.onAttachFiles(note, files)}
             />
           ))}
         </ul>

@@ -1,8 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { DraftStore } from '../../hooks/useDrafts'
+import { useIgnoreStrayFileDrops } from '../../hooks/useFileDrop'
 import type { NoteStore } from '../../hooks/useNotes'
 import type { Deadline } from '../../types/deadline'
-import type { NoteSortMode, SubjectNote } from '../../types/note'
+import type { NoteDraft, NoteSortMode, SaveNoteInput, SubjectNote } from '../../types/note'
 import type { SaveGradesInput, SaveTagInput, Tag } from '../../types/tag'
 import type { GradeDraft } from '../../utils/gradeDraft'
 import { generalSubjectId, groupBySubject, matchesSearch, sortNotes } from '../../utils/noteFilters'
@@ -55,6 +56,8 @@ export function NotesView(props: NotesViewProps) {
   const [sortMode, setSortMode] = useState<NoteSortMode>(readSavedNoteSort)
   const [newNoteId, setNewNoteId] = useState<string | null>(null)
 
+  useIgnoreStrayFileDrops()
+
 
   const subjects = useMemo(() => groupBySubject(tags, store.notes, deadlines), [tags, store.notes, deadlines])
 
@@ -69,7 +72,9 @@ export function NotesView(props: NotesViewProps) {
 
   const visibleNotes = sortNotes(
     searchedSubjects.flatMap((subject) =>
-      subject.notes.filter((note) => !isSearching || matchesSearch(query, note.title, note.content, subject.tag?.name)),
+      subject.notes.filter((note) => !isSearching || 
+        matchesSearch(query, note.title, note.content, subject.tag?.name, ...note.files.map((file) => file.name)),
+      ),
     ),
     // Thứ tự kéo thả chỉ có nghĩa trong một môn
     sortMode === 'manual' && !openSubject ? 'recent' : sortMode,
@@ -105,7 +110,13 @@ export function NotesView(props: NotesViewProps) {
 
   const startNewNote = () => {
     if (openSubject && newDraftKey) {
-      store.setDraft(newDraftKey, { title: '', content: '', tagId: openSubject.tag?.id ?? null })
+      store.setDraft(newDraftKey, {
+        title: '',
+        content: '',
+        tagId: openSubject.tag?.id ?? null,
+        newFiles: [],
+        removedFileIds: [],
+      })
     }
   }
 
@@ -113,28 +124,51 @@ export function NotesView(props: NotesViewProps) {
   const saveNewNote = async (): Promise<boolean> => {
     if (!newDraft || !newDraftKey) return false
 
-    const created = await store.createNote(newDraft)
+    const created = await store.createNote(toSaveInput(newDraft))
 
     if (!created) return false
 
+    const failedFiles = await store.uploadFiles(created.id, newDraft.newFiles)
+
     store.closeDraft(newDraftKey)
     setNewNoteId(created.id)
+
+    // Note đã lưu nhưng còn file chưa tải được: mở lại note đó để thử tiếp, không phải chọn lại file
+    if (failedFiles.length > 0) {
+      store.setDraft(created.id, { ...newDraft, newFiles: failedFiles })
+    }
 
     return true
   }
 
 
   const startEditingNote = (note: SubjectNote) => {
-    store.setDraft(note.id, { title: note.title, content: note.content, tagId: note.tagId })
+    store.setDraft(note.id, {
+      title: note.title,
+      content: note.content,
+      tagId: note.tagId,
+      newFiles: [],
+      removedFileIds: [],
+    })
   }
 
 
-  const saveEditedNote = async (noteId: string): Promise<boolean> => {
-    const updated = await store.updateNote(noteId, store.drafts[noteId])
+  const saveEditedNote = async (note: SubjectNote): Promise<boolean> => {
+    const draft = store.drafts[note.id]
+    const keptFiles = note.files.filter((file) => !draft.removedFileIds.includes(file.id))
+    const updated = await store.updateNote(note.id, toSaveInput(draft, keptFiles[0]?.name))
 
-    if (!updated) return false
+    if (!updated || !(await store.removeFiles(note.id, draft.removedFileIds))) return false
 
-    store.closeDraft(noteId)
+    const failedFiles = await store.uploadFiles(note.id, draft.newFiles)
+
+    if (failedFiles.length > 0) {
+      store.setDraft(note.id, { ...draft, newFiles: failedFiles, removedFileIds: [] })
+
+      return false
+    }
+
+    store.closeDraft(note.id)
 
     return true
   }
@@ -163,7 +197,9 @@ export function NotesView(props: NotesViewProps) {
       <NoteEditor
         draft={draft}
         onChangeDraft={(nextDraft) => store.setDraft(note.id, nextDraft)}
-        onSave={() => saveEditedNote(note.id)}
+        savedFiles={note.files}
+        onPrepareFiles={store.prepareFiles}
+        onSave={() => saveEditedNote(note)}
         onCancel={() => store.closeDraft(note.id)}
         tags={tags}
         onCreateTag={props.onCreateTag}
@@ -183,6 +219,7 @@ export function NotesView(props: NotesViewProps) {
         onEdit={() => startEditingNote(note)}
         onTogglePin={() => void store.setPinned(note.id, !note.isPinned)}
         onDelete={() => deleteNote(note)}
+        onAttachFiles={(files) => store.attachFiles(note, files)}
         {...dragProps}
       />
     )
@@ -253,6 +290,7 @@ export function NotesView(props: NotesViewProps) {
           renderNoteEditor={renderNoteEditor}
           onEditNote={startEditingNote}
           onDeleteNote={deleteNote}
+          onAttachFiles={store.attachFiles}
         />
       )}
 
@@ -263,6 +301,8 @@ export function NotesView(props: NotesViewProps) {
           <NoteEditor
             draft={newDraft}
             onChangeDraft={(draft) => store.setDraft(newDraftKey, draft)}
+            savedFiles={[]}
+            onPrepareFiles={store.prepareFiles}
             onSave={saveNewNote}
             onCancel={() => store.closeDraft(newDraftKey)}
             tags={tags}
@@ -309,6 +349,16 @@ export function NotesView(props: NotesViewProps) {
       )}
     </div>
   )
+}
+
+
+/** Phần chữ gửi lên server. Note chỉ có file thì lấy tên file đầu tiên làm tiêu đề. */
+function toSaveInput(draft: NoteDraft, savedFileName?: string): SaveNoteInput {
+  const { title, content, tagId, newFiles } = draft
+  const hasText = Boolean(title.trim() || content.trim())
+  const fileName = savedFileName ?? newFiles[0]?.name ?? ''
+
+  return { title: hasText ? title : fileName.slice(0, 120), content, tagId }
 }
 
 

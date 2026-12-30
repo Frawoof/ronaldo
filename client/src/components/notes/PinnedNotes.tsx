@@ -1,6 +1,7 @@
 import type { SubjectNote } from '../../types/note'
 import type { Tag } from '../../types/tag'
 import { linkify } from '../../utils/linkify'
+import { NoteFiles } from './NoteFiles'
 
 
 interface PinnedNotesProps {
@@ -29,6 +30,8 @@ export function PinnedNotes({ notes, tag, onOpenSubject }: PinnedNotesProps) {
             {note.content && (
               <p className="line-clamp-8 whitespace-pre-line break-words leading-relaxed">{linkify(note.content)}</p>
             )}
+
+            <NoteFiles note={note} />
           </li>
         ))}
       </ul>

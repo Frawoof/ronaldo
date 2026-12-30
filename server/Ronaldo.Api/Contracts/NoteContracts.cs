@@ -21,7 +21,8 @@ public record NoteResponse(
     int SortOrder,
     DateTime? DeletedAt,
     DateTime CreatedAt,
-    DateTime UpdatedAt)
+    DateTime UpdatedAt,
+    List<NoteFileResponse> Files)
 {
     public static NoteResponse FromEntity(SubjectNote note) => new(
         note.Id,
@@ -32,7 +33,8 @@ public record NoteResponse(
         note.SortOrder,
         note.DeletedAt,
         note.CreatedAt,
-        note.UpdatedAt);
+        note.UpdatedAt,
+        note.Files.OrderBy(f => f.CreatedAt).Select(NoteFileResponse.FromEntity).ToList());
 }
 
 
