@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFiles, formatFileSize, isViewableImage, maxFileBytes } from './noteFiles'
+import { checkFiles, formatFileSize, isViewableImage, maxFileBytes, viewerKind } from './noteFiles'
 
 
 const file = (name: string, size = 10) => ({ name, size }) as File
@@ -18,6 +18,10 @@ describe('file đính kèm', () => {
 
   it('không vượt quá 10 file mỗi note', () => {
     expect(checkFiles([file('a.txt'), file('b.txt')], 9).accepted).toHaveLength(1)
+  })
+
+  it('biết file nào xem được trong app', () => {
+    expect(['a.PNG', 'b.pdf', 'c.docx', 'd.doc', 'e.xlsx'].map(viewerKind)).toEqual(['image', 'pdf', 'word', null, null])
   })
 
   it('cỡ file và loại ảnh', () => {

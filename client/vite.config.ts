@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite'
+import { readdirSync, readFileSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -16,10 +17,29 @@ const proxy = Object.fromEntries(
 )
 
 
+/** Chép bộ giải mã ảnh của pdf.js vào /pdfjs (thư viện tự tải theo tên cố định, nên không qua bước đổi tên của Vite). */
+function copyPdfDecoders(): Plugin {
+  const folder = 'node_modules/pdfjs-dist/wasm'
+  const neededFile = /^(jbig2|openjpeg|qcms)/
+
+  return {
+    name: 'copy-pdf-decoders',
+    apply: 'build',
+
+    generateBundle() {
+      for (const fileName of readdirSync(folder).filter((name) => neededFile.test(name))) {
+        this.emitFile({ type: 'asset', fileName: `pdfjs/${fileName}`, source: readFileSync(`${folder}/${fileName}`) })
+      }
+    },
+  }
+}
+
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    copyPdfDecoders(),
 
     VitePWA({
       registerType: 'autoUpdate',
@@ -57,7 +77,8 @@ export default defineConfig({
 
       injectManifest: {
         // Video góc app có thể nặng: không tải sẵn khi cài app
-        globIgnores: ['**/media/**'],
+        // Trình xem PDF / Word chỉ tải khi mở file
+        globIgnores: ['**/media/**', 'pdfjs/**', '**/assets/{pdf,Pdf,Word,docx}*'],
       },
     }),
   ],

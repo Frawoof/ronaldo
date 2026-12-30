@@ -27,6 +27,18 @@ export function isViewableImage(name: string): boolean {
 }
 
 
+/** Cách xem file ngay trong app; null = chỉ tải về được (Excel, .doc đời cũ, zip...). */
+export function viewerKind(name: string): 'image' | 'pdf' | 'word' | null {
+  const extension = fileExtension(name)
+
+  if (isViewableImage(name)) return 'image'
+  if (extension === 'pdf') return 'pdf'
+  if (extension === 'docx') return 'word'
+
+  return null
+}
+
+
 export function noteFileUrl(noteId: string, file: NoteFile): string {
   return `/api/notes/${noteId}/files/${file.id}`
 }

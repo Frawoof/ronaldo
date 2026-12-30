@@ -32,6 +32,12 @@ export const PlusIcon = (props: IconProps) => (
   </BaseIcon>
 )
 
+export const MinusIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M5 12h14" />
+  </BaseIcon>
+)
+
 export const CheckIcon = (props: IconProps) => (
   <BaseIcon {...props}>
     <path d="M5 12l5 5L20 7" />
