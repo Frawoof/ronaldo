@@ -373,7 +373,7 @@ dialog[open]::backdrop {
 
 
 /* Mép phải mờ dần: còn nội dung bị khuất, vuốt ngang để xem */
-.fade-right {
+@utility fade-right {
   mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
 

@@ -546,23 +546,14 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
           )}
 
           {isDeadlineListView && (
-            // Tag và ô sắp xếp chung một hàng; trên điện thoại ô sắp xếp chỉ còn biểu tượng
-            <div className="mb-4 flex items-start gap-2 sm:gap-3">
-              <div className="min-w-0 flex-1">
-                <TagFilterBar
-                  tags={tagStore.tags}
-                  selectedTagId={activeTagId}
-                  onSelect={setSelectedTagId}
-                  onDelete={handleDeleteTag}
-                />
-              </div>
-
-              {!isTrashView && (
-                <div className="ml-auto">
-                  <SortSelect options={sortOptions} value={sortMode} onChange={changeSortMode} />
-                </div>
-              )}
-            </div>
+            <TagFilterBar
+              tags={tagStore.tags}
+              selectedTagId={activeTagId}
+              onSelect={setSelectedTagId}
+              onDelete={handleDeleteTag}
+            >
+              {!isTrashView && <SortSelect options={sortOptions} value={sortMode} onChange={changeSortMode} />}
+            </TagFilterBar>
           )}
 
           {visibleTrashedNotes.length > 0 && visibleDeadlines.length > 0 && <TrashHeading>Deadline đã xóa</TrashHeading>}

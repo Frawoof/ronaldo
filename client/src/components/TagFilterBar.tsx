@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Tag } from '../types/tag'
-import { CloseIcon } from './icons'
+import { chooseTagLayout, type TagLayout } from '../utils/tagLayout'
+import { TagFilterChip } from './TagFilterChip'
 
 
 interface TagFilterBarProps {
@@ -10,83 +11,72 @@ interface TagFilterBarProps {
 
   /** Xóa tag (trang tự hỏi xác nhận) */
   onDelete: (tagId: string) => void
+
+  /** Nằm ở góc phải của hàng đầu (ô sắp xếp) */
+  children?: ReactNode
+}
+
+
+/** Khung bao các tag. Trên điện thoại là `contents`: coi như không có khung, các tag nằm thẳng trong hàng vuốt ngang. */
+const tagGroupClasses: Record<TagLayout, string> = {
+  inline: 'contents',
+  wrapped: 'contents lg:flex lg:w-full lg:flex-wrap lg:gap-2',
+  columns: 'contents lg:grid lg:w-full lg:grid-cols-2 lg:gap-2',
 }
 
 
 /**
- * Hàng lọc theo tag ở đầu danh sách, vuốt ngang được trên điện thoại.
- * Máy tính thì xuống dòng, tên dài hơn cả hàng mới bị rút gọn (rê chuột để xem đủ).
- * Nút × xóa tag hiện khi rê chuột vào tag, hoặc khi tag đang được chọn (điện thoại không có rê chuột).
+ * Phần lọc theo tag ở đầu danh sách, đi cùng ô sắp xếp.
+ * Điện thoại: một hàng vuốt ngang. Máy tính: xem các cách xếp ở `tagLayout.ts`.
  */
-export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFilterBarProps) {
+export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete, children }: TagFilterBarProps) {
   const { scrollRef, hasMoreOnRight } = useHiddenOnRight(tags.length)
 
   if (tags.length === 0) {
-    return null
+    return children ? <div className="mb-4 flex justify-end">{children}</div> : null
   }
 
-  const baseClass = 'h-9 shrink-0 rounded-full border text-sm font-medium'
-  const idleClass = 'border-slate-300 text-slate-600 dark:border-night-700 dark:text-slate-300'
+  const layout = chooseTagLayout(tags)
+
+  // Không vừa một hàng: "Tất cả" và ô sắp xếp ở hàng đầu, các tag xuống dưới và dùng hết chiều ngang
+  const isInline = layout === 'inline'
+
+  const allButtonColor =
+    selectedTagId === null
+      ? 'border-gold bg-gold/15 text-gold-dark dark:text-gold'
+      : 'border-slate-300 text-slate-600 hover:border-gold/60 hover:bg-gold/10 hover:text-gold-dark dark:border-night-700 dark:text-slate-300 dark:hover:text-gold'
 
   return (
-    // Còn tag bị khuất bên phải thì làm mờ mép phải, để biết là vuốt ngang được
-    <div
-      ref={scrollRef}
-      className={`flex gap-2 overflow-x-auto pb-1 lg:flex-wrap ${hasMoreOnRight ? 'fade-right' : ''}`}
-    >
-      <button
-        type="button"
-        onClick={() => onSelect(null)}
-        className={`${baseClass} px-3 transition-colors duration-200 ${selectedTagId === null ? 'border-gold bg-gold/15 text-gold-dark dark:text-gold' : `${idleClass} hover:border-gold/60 hover:bg-gold/10 hover:text-gold-dark dark:hover:text-gold`}`}
+    <div className="relative mb-4 flex items-start gap-2 sm:gap-3">
+      {/* Còn tag bị khuất bên phải thì làm mờ mép phải, để biết là vuốt ngang được */}
+      <div
+        ref={scrollRef}
+        className={`flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 ${
+          isInline ? 'lg:flex-wrap' : 'lg:flex-col lg:items-start lg:overflow-visible'
+        } ${hasMoreOnRight ? 'max-lg:fade-right' : ''}`}
       >
-        Tất cả
-      </button>
+        <button
+          type="button"
+          onClick={() => onSelect(null)}
+          className={`h-9 shrink-0 rounded-full border px-3 text-sm font-medium transition-colors duration-200 ${allButtonColor}`}
+        >
+          Tất cả
+        </button>
 
-      {tags.map((tag) => {
-        const isSelected = tag.id === selectedTagId
+        <div className={tagGroupClasses[layout]}>
+          {tags.map((tag) => (
+            <TagFilterChip
+              key={tag.id}
+              tag={tag}
+              isSelected={tag.id === selectedTagId}
+              onToggle={() => onSelect(tag.id === selectedTagId ? null : tag.id)}
+              onDelete={() => onDelete(tag.id)}
+            />
+          ))}
+        </div>
+      </div>
 
-        return (
-          <div
-            key={tag.id}
-            className={`group ${baseClass} inline-flex items-center transition-all duration-200 lg:max-w-full ${
-              isSelected
-                ? ''
-                : `${idleClass} hover:border-[var(--tag-color)] hover:bg-[color-mix(in_srgb,var(--tag-color)_12%,transparent)] hover:text-[var(--tag-color)]`
-            }`}
-            style={
-              (isSelected
-                ? { '--tag-color': tag.color, borderColor: tag.color, backgroundColor: `${tag.color}26`, color: tag.color }
-                : { '--tag-color': tag.color }) as unknown as CSSProperties
-            }
-          >
-            <button
-              type="button"
-              onClick={() => onSelect(isSelected ? null : tag.id)}
-              aria-pressed={isSelected}
-              title={tag.name}
-              className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-full pl-3 pr-1"
-            >
-              <span className="size-2 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-125" style={{ backgroundColor: tag.color }} />
-              <span className="truncate">{tag.name}</span>
-            </button>
-
-            {/* Nút xóa: thu gọn khi ẩn để chip không bị thừa khoảng trống */}
-            <button
-              type="button"
-              onClick={() => onDelete(tag.id)}
-              aria-label={`Xóa tag ${tag.name}`}
-              title="Xóa tag"
-              className={`mr-1 grid h-6 shrink-0 place-items-center overflow-hidden rounded-full transition-all duration-200 hover:bg-red-500 hover:text-white focus-visible:w-6 focus-visible:opacity-100 ${
-                isSelected ? 'w-6 opacity-100' : 'w-0 opacity-0 group-hover:w-6 group-hover:opacity-100'
-              }`}
-            >
-              <CloseIcon width={13} height={13} strokeWidth={2.6} />
-            </button>
-
-            {!isSelected && <span className="w-2 shrink-0 transition-all duration-200 group-hover:w-0" />}
-          </div>
-        )
-      })}
+      {children && <div className={`ml-auto ${isInline ? '' : 'lg:absolute lg:right-0 lg:top-0'}`}>{children}</div>}
     </div>
   )
 }
