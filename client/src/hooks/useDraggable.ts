@@ -20,7 +20,8 @@ const edgeMargin = 12
  * để bỏ qua cú bấm ngay sau khi vừa kéo xong.
  */
 export function useDraggable(storageKey: string, size: { width: number; height: number }, defaultPosition: Position) {
-  const [position, setPosition] = useState<Position>(() => readSavedPosition(storageKey) ?? defaultPosition)
+  // null = chưa kéo bao giờ: đi theo vị trí mặc định, kể cả khi vị trí đó thay đổi
+  const [draggedPosition, setDraggedPosition] = useState<Position | null>(() => readSavedPosition(storageKey))
   const [isDragging, setIsDragging] = useState(false)
   const [viewport, setViewport] = useState(readViewport)
 
@@ -37,6 +38,8 @@ export function useDraggable(storageKey: string, size: { width: number; height: 
     return () => window.removeEventListener('resize', updateViewport)
   }, [])
 
+
+  const position = draggedPosition ?? defaultPosition
 
   const freeWidth = Math.max(viewport.width - size.width - edgeMargin * 2, 0)
   const freeHeight = Math.max(viewport.height - size.height - edgeMargin * 2, 0)
@@ -76,7 +79,7 @@ export function useDraggable(storageKey: string, size: { width: number; height: 
       movedRef.current = true
       setIsDragging(true)
 
-      setPosition({
+      setDraggedPosition({
         xRatio: clamp01(freeWidth === 0 ? 0 : (start.left + deltaX - edgeMargin) / freeWidth),
         yRatio: clamp01(freeHeight === 0 ? 0 : (start.top + deltaY - edgeMargin) / freeHeight),
       })
@@ -87,7 +90,7 @@ export function useDraggable(storageKey: string, size: { width: number; height: 
 
   const onPointerUp = useCallback(() => {
     if (dragStart.current && movedRef.current) {
-      setPosition((current) => {
+      setDraggedPosition((current) => {
         localStorage.setItem(storageKey, JSON.stringify(current))
         return current
       })

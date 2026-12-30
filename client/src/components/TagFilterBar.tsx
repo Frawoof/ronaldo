@@ -28,6 +28,7 @@ const tagGroupClasses: Record<TagLayout, string> = {
 /**
  * Phần lọc theo tag ở đầu danh sách, đi cùng ô sắp xếp.
  * Điện thoại: một hàng vuốt ngang. Máy tính: xem các cách xếp ở `tagLayout.ts`.
+ * Màn hình rộng (từ 1280px): các tag nằm ở khung bên phải (TagPanel), ở đây chỉ còn tên môn đang xem và ô sắp xếp.
  */
 export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete, children }: TagFilterBarProps) {
   const { scrollRef, hasMoreOnRight } = useHiddenOnRight(tags.length)
@@ -47,11 +48,15 @@ export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete, children
       : 'border-slate-300 text-slate-600 hover:border-gold/60 hover:bg-gold/10 hover:text-gold-dark dark:border-night-700 dark:text-slate-300 dark:hover:text-gold'
 
   return (
-    <div className="relative mb-4 flex items-start gap-2 sm:gap-3">
+    <div className="relative mb-4 flex items-start gap-2 sm:gap-3 xl:items-center">
+      <p className="hidden min-w-0 truncate font-semibold text-slate-600 xl:block dark:text-slate-300">
+        {tags.find((tag) => tag.id === selectedTagId)?.name ?? 'Tất cả môn'}
+      </p>
+
       {/* Còn tag bị khuất bên phải thì làm mờ mép phải, để biết là vuốt ngang được */}
       <div
         ref={scrollRef}
-        className={`flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 ${
+        className={`flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 xl:hidden ${
           isInline ? 'lg:flex-wrap' : 'lg:flex-col lg:items-start lg:overflow-visible'
         } ${hasMoreOnRight ? 'max-lg:fade-right' : ''}`}
       >
@@ -76,7 +81,7 @@ export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete, children
         </div>
       </div>
 
-      {children && <div className={`ml-auto ${isInline ? '' : 'lg:absolute lg:right-0 lg:top-0'}`}>{children}</div>}
+      {children && <div className={`ml-auto ${isInline ? '' : 'lg:absolute lg:right-0 lg:top-0 xl:static'}`}>{children}</div>}
     </div>
   )
 }

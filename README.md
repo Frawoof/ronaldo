@@ -209,7 +209,7 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
   Tab "Kiểm tra" chỉ hiện bài kiểm tra chưa xong. Gõ nhanh có chữ "thi", "kiểm tra", "giữa kỳ"... tự chọn loại Kiểm tra.
 - Số nhỏ trên mỗi mục menu = số việc chưa xong trong mục đó (mục Ghi chú: tổng số note).
 - Sắp xếp: Gần hạn nhất · Quan trọng nhất (rồi gần hạn) · Mới thêm · Tên A → Z. Lựa chọn được nhớ trên máy.
-- Lọc theo tag ở đầu danh sách. Máy tính: ít tag thì nằm chung hàng với ô sắp xếp, nhiều thì xuống dưới (đa số tên dài thì xếp hai cột); rê chuột vào tag để hiện nút xóa. Điện thoại: một hàng vuốt ngang.
+- Lọc theo tag: màn hình rộng (từ 1280px) có khung **Môn học** bên phải, kèm số việc của từng môn. Hẹp hơn thì là hàng tag ở đầu danh sách; máy tính: ít tag thì nằm chung hàng với ô sắp xếp, nhiều thì xuống dưới (đa số tên dài thì xếp hai cột); rê chuột vào tag để hiện nút xóa. Điện thoại: một hàng vuốt ngang.
 - Lặp lại: hằng ngày / hằng tuần / hằng tháng.
 - Tóm tắt hằng ngày chọn được giờ và phút, bấm **Lưu** mới áp dụng; **Gửi thử tóm tắt** để xem ngay.
 

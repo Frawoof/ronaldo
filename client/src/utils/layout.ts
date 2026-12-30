@@ -14,3 +14,7 @@ export function contentColumnBounds(viewportWidth: number): { left: number; righ
 
   return { left, right: left + Math.min(contentMaxWidth, viewportWidth - left) }
 }
+
+
+/** Khung Môn học (TagPanel) cách đỉnh màn hình bao nhiêu px, khớp với class `top-22` */
+export const tagPanelTop = 88

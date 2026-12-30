@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Deadline } from '../types/deadline'
-import { countPerView, filterDeadlines, sortDeadlines } from './deadlineFilters'
+import { countPerTag, countPerView, filterDeadlines, sortDeadlines } from './deadlineFilters'
 
 
 const now = new Date(2026, 11, 21, 10, 0)
@@ -59,5 +59,21 @@ describe('tab Kiểm tra và số đếm', () => {
 
   it('đếm cho từng tab', () => {
     expect(countPerView(items, 4, now)).toEqual({ all: 3, exams: 2, today: 2, week: 3, trash: 4 })
+  })
+})
+
+
+describe('đếm theo tag', () => {
+  it('chỉ tính việc chưa xong, khóa null là tổng số', () => {
+    const counts = countPerTag([
+      deadline('a', 1, { tagId: 'csdl' }),
+      deadline('b', 2, { tagId: 'csdl' }),
+      deadline('c', 3, { tagId: 'csdl', completedAt: now.toISOString() }),
+      deadline('d', 4),
+    ])
+
+    expect(counts.get('csdl')).toBe(2)
+    expect(counts.get(null)).toBe(3)
+    expect(counts.get('toan')).toBeUndefined()
   })
 })

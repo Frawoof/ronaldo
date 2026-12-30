@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDraggable } from '../hooks/useDraggable'
-import { contentColumnBounds } from '../utils/layout'
+import { contentColumnBounds, tagPanelTop } from '../utils/layout'
 import { frameSize, readVideoSize, videoSizeChangedEvent } from '../utils/videoSize'
 import { CloseIcon, VideoIcon } from './icons'
 import { VolumePopover } from './VolumePopover'
@@ -35,6 +35,9 @@ const contentGap = 12
 /** Thanh menu dưới đáy trên điện thoại: cách đáy 8px, cao 68px */
 const bottomNavTop = 8 + 68
 
+/** Nút + ở mép phải: rộng 64px, cộng khoảng cách hai bên */
+const addButtonSpace = 64 + 12 * 2
+
 /** Trên máy tính, khung video không nhỏ hơn chừng này dù chỗ trống hẹp */
 const minDesktopWidth = 140
 
@@ -50,9 +53,10 @@ interface Placement {
  * Cỡ khung và vị trí mặc định sao cho video không đè lên danh sách:
  * - Máy tính: nằm ở khoảng trống rộng hơn bên cạnh cột danh sách (bên phải thì ngay dưới thanh trên cùng,
  *   bên trái thì ở góc dưới, phía dưới menu dọc). Khung được thu nhỏ cho vừa khoảng trống đó.
+ *   Có khung Môn học bên phải thì nằm ngay dưới khung đó, chừa chỗ cho nút + ở mép phải.
  * - Điện thoại: góc trái, ngay phía trên thanh menu dưới đáy.
  */
-function computePlacement(frame: { width: number; height: number }): Placement {
+function computePlacement(frame: { width: number; height: number }, tagPanelHeight: number): Placement {
   const viewportWidth = window.innerWidth
   const viewportHeight = window.innerHeight
 
@@ -69,6 +73,20 @@ function computePlacement(frame: { width: number; height: number }): Placement {
   }
 
   const column = contentColumnBounds(viewportWidth)
+
+  if (tagPanelHeight > 0) {
+    const top = tagPanelTop + tagPanelHeight + contentGap
+    const maxWidth = viewportWidth - column.right - addButtonSpace
+    const maxHeight = viewportHeight - top - edgeGap
+    const fit = Math.max(Math.min(1, maxWidth / frame.width, maxHeight / frame.height), Math.min(1, minDesktopWidth / frame.width))
+    const width = Math.round(frame.width * fit)
+    const height = Math.round(frame.height * fit)
+
+    const freeWidth = viewportWidth - width - edgeGap * 2
+
+    return { width, height, defaultPosition: { xRatio: (column.right - edgeGap) / freeWidth, yRatio: toYRatio(top, height) } }
+  }
+
   const rightSpace = viewportWidth - column.right - contentGap - edgeGap
   const leftSpace = column.left - contentGap - edgeGap
   const isRightSide = rightSpace >= leftSpace
@@ -91,7 +109,7 @@ function computePlacement(frame: { width: number; height: number }): Placement {
 /**
  * Video nổi ở góc: lơ lửng nhẹ, kéo đi đâu cũng được, có nút bật/tắt tiếng và nút ẩn.
  */
-export function FloatingMedia() {
+export function FloatingMedia({ tagPanelHeight }: { tagPanelHeight: number }) {
   const customVideo = useCustomMedia('cornerVideo')
 
   const [isEnabled, setIsEnabled] = useState(() => localStorage.getItem(enabledKey) !== 'false')
@@ -113,7 +131,10 @@ export function FloatingMedia() {
     return () => window.removeEventListener(videoSizeChangedEvent, updateSize)
   }, [])
 
-  const { width, height, defaultPosition } = computePlacement(frameSize(videoSize, aspectRatio, isSmallScreen()))
+  const { width, height, defaultPosition } = computePlacement(
+    frameSize(videoSize, aspectRatio, isSmallScreen()),
+    tagPanelHeight,
+  )
 
   const draggable = useDraggable('ronaldo.mediaPosition', { width, height }, defaultPosition)
   const toggleDraggable = useDraggable('ronaldo.mediaButtonPosition', { width: 44, height: 44 }, { xRatio: 1, yRatio: 0.7 })

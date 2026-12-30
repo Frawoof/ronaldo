@@ -65,6 +65,21 @@ export function countPerView(
 }
 
 
+/** Số việc của từng tag, để hiện trong khung Môn học. Khóa null = tổng số. Việc đã xong không tính. */
+export function countPerTag(items: { tagId: string | null; completedAt?: string | null }[]): Map<string | null, number> {
+  const pending = items.filter((item) => !item.completedAt)
+  const counts = new Map<string | null, number>([[null, pending.length]])
+
+  for (const { tagId } of pending) {
+    if (tagId) {
+      counts.set(tagId, (counts.get(tagId) ?? 0) + 1)
+    }
+  }
+
+  return counts
+}
+
+
 // ---------- Sắp xếp ----------
 
 const priorityRank = { high: 0, normal: 1, low: 2 }

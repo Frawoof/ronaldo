@@ -19,10 +19,12 @@ import { SiuuuCelebration } from '../components/SiuuuCelebration'
 import { SortSelect } from '../components/SortSelect'
 import { StatsView } from '../components/StatsView'
 import { TagFilterBar } from '../components/TagFilterBar'
+import { TagPanel } from '../components/TagPanel'
 import { UndoToast } from '../components/UndoToast'
 import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDeadlines } from '../hooks/useDeadlines'
 import { useDrafts } from '../hooks/useDrafts'
+import { useElementHeight } from '../hooks/useElementHeight'
 import { useNotes } from '../hooks/useNotes'
 import { useNow } from '../hooks/useNow'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -38,7 +40,7 @@ import type { SubjectNote } from '../types/note'
 import type { CurrentUser } from '../types/user'
 import { celebrateNewItem } from '../utils/confetti'
 import { confirmDeleteTag } from '../utils/confirmDeleteTag'
-import { countPerView, filterDeadlines } from '../utils/deadlineFilters'
+import { countPerTag, countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { sortOptions } from '../utils/deadlineOptions'
 import type { GradeDraft } from '../utils/gradeDraft'
 import { noteHeading, pinnedNotesOf } from '../utils/noteFilters'
@@ -184,6 +186,15 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const visibleTrashedNotes = isTrashView
     ? noteStore.trashedNotes.filter((note) => activeTagId === null || note.tagId === activeTagId)
     : []
+
+  // Số việc của từng môn trong mục đang xem (thùng rác thì đếm mọi thứ đã xóa, kể cả note)
+  const tagCounts = countPerTag(
+    isTrashView
+      ? [...deadlines.trashedDeadlines, ...noteStore.trashedNotes].map(({ tagId }) => ({ tagId }))
+      : filterDeadlines(ownAndSharedDeadlines, currentView, now),
+  )
+
+  const { elementRef: tagPanelRef, height: tagPanelHeight } = useElementHeight()
 
   // Thùng rác chỉ có note thì bỏ qua danh sách deadline, khỏi hiện chữ "Thùng rác trống"
   const showsDeadlineList = isDeadlineListView && (visibleDeadlines.length > 0 || visibleTrashedNotes.length === 0)
@@ -599,7 +610,18 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
       {!isTrashView && isDeadlineListView && <DraggableAddButton onClick={() => setFormState({ mode: 'create' })} />}
 
-      <FloatingMedia />
+      {isDeadlineListView && tagStore.tags.length > 0 && (
+        <TagPanel
+          ref={tagPanelRef}
+          tags={tagStore.tags}
+          selectedTagId={activeTagId}
+          counts={tagCounts}
+          onSelect={setSelectedTagId}
+          onDelete={handleDeleteTag}
+        />
+      )}
+
+      <FloatingMedia tagPanelHeight={tagPanelHeight} />
 
 
       {detailDeadline && (
