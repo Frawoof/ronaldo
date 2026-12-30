@@ -215,7 +215,7 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 
 ## Ghi chú theo môn
 
-- Mỗi tag là một môn, mỗi môn có nhiều note nhỏ. Note không thuộc môn nào nằm ở nhóm **Chung**.
+- Mỗi tag là một môn (tên dài tối đa 100 ký tự), mỗi môn có nhiều note nhỏ. Note không thuộc môn nào nằm ở nhóm **Chung**.
 - Màn hình đầu hiện mỗi môn một thẻ trải hết chiều ngang, đọc được luôn 3 note đầu (note ghim đứng trước, mỗi note tối đa 3 dòng). Bấm thẻ để mở môn, bấm link để mở link.
 - Trên thẻ có sẵn nút sửa, xóa cho từng note và cho cả môn (đổi tên, đổi màu).
 - Bấm vào thẻ note để sửa tại chỗ (`Ctrl + Enter` để lưu). Đổi môn của note bằng nút **Đổi môn**.

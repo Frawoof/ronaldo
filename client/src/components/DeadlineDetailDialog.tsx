@@ -96,7 +96,7 @@ export function DeadlineDetailDialog(props: DeadlineDetailDialogProps) {
                 </span>
               )}
 
-              {tag && <TagBadge tag={tag} />}
+              {tag && <TagBadge tag={tag} showsFullName />}
             </div>
 
             <h2 className="break-words text-2xl font-bold leading-tight">{linkify(deadline.title)}</h2>

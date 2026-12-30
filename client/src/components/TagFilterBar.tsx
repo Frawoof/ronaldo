@@ -15,6 +15,7 @@ interface TagFilterBarProps {
 
 /**
  * Hàng lọc theo tag ở đầu danh sách, vuốt ngang được trên điện thoại.
+ * Máy tính thì xuống dòng, tên dài hơn cả hàng mới bị rút gọn (rê chuột để xem đủ).
  * Nút × xóa tag hiện khi rê chuột vào tag, hoặc khi tag đang được chọn (điện thoại không có rê chuột).
  */
 export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFilterBarProps) {
@@ -47,7 +48,7 @@ export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFil
         return (
           <div
             key={tag.id}
-            className={`group ${baseClass} inline-flex items-center transition-all duration-200 ${
+            className={`group ${baseClass} inline-flex items-center transition-all duration-200 lg:max-w-full ${
               isSelected
                 ? ''
                 : `${idleClass} hover:border-[var(--tag-color)] hover:bg-[color-mix(in_srgb,var(--tag-color)_12%,transparent)] hover:text-[var(--tag-color)]`
@@ -62,10 +63,11 @@ export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFil
               type="button"
               onClick={() => onSelect(isSelected ? null : tag.id)}
               aria-pressed={isSelected}
-              className="inline-flex h-full items-center gap-1.5 rounded-full pl-3 pr-1"
+              title={tag.name}
+              className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-full pl-3 pr-1"
             >
-              <span className="size-2 rounded-full transition-transform duration-200 group-hover:scale-125" style={{ backgroundColor: tag.color }} />
-              {tag.name}
+              <span className="size-2 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-125" style={{ backgroundColor: tag.color }} />
+              <span className="truncate">{tag.name}</span>
             </button>
 
             {/* Nút xóa: thu gọn khi ẩn để chip không bị thừa khoảng trống */}
@@ -74,14 +76,14 @@ export function TagFilterBar({ tags, selectedTagId, onSelect, onDelete }: TagFil
               onClick={() => onDelete(tag.id)}
               aria-label={`Xóa tag ${tag.name}`}
               title="Xóa tag"
-              className={`mr-1 grid h-6 place-items-center overflow-hidden rounded-full transition-all duration-200 hover:bg-red-500 hover:text-white focus-visible:w-6 focus-visible:opacity-100 ${
+              className={`mr-1 grid h-6 shrink-0 place-items-center overflow-hidden rounded-full transition-all duration-200 hover:bg-red-500 hover:text-white focus-visible:w-6 focus-visible:opacity-100 ${
                 isSelected ? 'w-6 opacity-100' : 'w-0 opacity-0 group-hover:w-6 group-hover:opacity-100'
               }`}
             >
               <CloseIcon width={13} height={13} strokeWidth={2.6} />
             </button>
 
-            {!isSelected && <span className="w-2 transition-all duration-200 group-hover:w-0" />}
+            {!isSelected && <span className="w-2 shrink-0 transition-all duration-200 group-hover:w-0" />}
           </div>
         )
       })}

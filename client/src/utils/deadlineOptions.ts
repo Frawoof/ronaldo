@@ -44,6 +44,10 @@ export const reminderOptions: { minutes: number; label: string }[] = [
 export const defaultReminderOffsets = [1440, 60]
 
 
+/** Tên tag / môn học dài tối đa bao nhiêu ký tự (server cũng kiểm tra, xem TagContracts.cs). */
+export const maxTagNameLength = 100
+
+
 /** Bảng màu cho tag: đủ tương phản trên cả nền tối và nền sáng. */
 export const tagColors = [
   '#e8b931', // vàng

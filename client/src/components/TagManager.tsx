@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SaveTagInput, Tag } from '../types/tag'
 import { confirmDeleteTag } from '../utils/confirmDeleteTag'
+import { maxTagNameLength } from '../utils/deadlineOptions'
 import { TrashIcon } from './icons'
 
 
@@ -66,9 +67,9 @@ export function TagManager({ tags, onUpdateTag, onDeleteTag }: TagManagerProps) 
                 type="text"
                 defaultValue={tag.name}
                 onBlur={(event) => void rename(tag, event.target.value)}
-                maxLength={50}
+                maxLength={maxTagNameLength}
                 aria-label={`Tên tag ${tag.name}`}
-                className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-2 hover:border-slate-300 focus:border-gold focus:outline-none dark:hover:border-night-700"
+                className="min-w-0 flex-1 text-ellipsis rounded-lg border border-transparent bg-transparent px-2 py-2 hover:border-slate-300 focus:border-gold focus:outline-none dark:hover:border-night-700"
               />
 
               <button

@@ -73,6 +73,7 @@ interface TagChipProps {
 }
 
 
+/** Tên dài thì xuống dòng trong nút chứ không cắt bớt, để phân biệt được các môn có tên gần giống nhau. */
 function TagChip({ label, color, isSelected, onClick }: TagChipProps) {
   const selectedStyle = isSelected && color ? { borderColor: color, backgroundColor: `${color}26`, color } : undefined
 
@@ -81,7 +82,7 @@ function TagChip({ label, color, isSelected, onClick }: TagChipProps) {
       type="button"
       onClick={onClick}
       aria-pressed={isSelected}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium ${
+      className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-[1.125rem] border px-3 py-1.5 text-left text-sm font-medium ${
         isSelected && !color
           ? 'border-gold bg-gold/15 text-gold-dark dark:text-gold'
           : isSelected
@@ -90,8 +91,8 @@ function TagChip({ label, color, isSelected, onClick }: TagChipProps) {
       }`}
       style={selectedStyle}
     >
-      {color && <span className="size-2 rounded-full" style={{ backgroundColor: color }} />}
-      {label}
+      {color && <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
+      <span className="min-w-0 break-words">{label}</span>
     </button>
   )
 }

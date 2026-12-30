@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SaveTagInput, Tag } from '../types/tag'
-import { tagColors } from '../utils/deadlineOptions'
+import { maxTagNameLength, tagColors } from '../utils/deadlineOptions'
 
 
 interface TagFormProps {
@@ -56,7 +56,7 @@ export function TagForm({ initialValue, onSave, onSaved, onCancel, submitLabel =
         }}
         placeholder="Ví dụ: Toán rời rạc"
         aria-label="Tên tag / môn học"
-        maxLength={50}
+        maxLength={maxTagNameLength}
         autoFocus
         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-gold dark:border-night-700 dark:bg-night-950"
       />

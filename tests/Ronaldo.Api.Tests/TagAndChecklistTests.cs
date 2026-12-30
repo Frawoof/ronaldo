@@ -88,6 +88,43 @@ public class TagAndChecklistTests(RonaldoApiFactory factory) : IClassFixture<Ron
     }
 
 
+    [Fact]
+    public async Task LongTagNameIsKeptInFullUpToTheLimit()
+    {
+        var (client, _) = await factory.CreateSignedInClientAsync();
+
+        // Chữ có dấu, để chắc chắn giới hạn tính theo ký tự chứ không theo byte
+        var longestName = new string('ế', SaveTagRequestValidator.maxNameLength);
+        var tooLongName = longestName + "ế";
+
+
+        // Tạo mới
+        var created = await CreateTagAsync(client, longestName);
+        var createTooLong = await client.PostAsJsonAsync("/api/tags", new SaveTagRequest(tooLongName, "#ffffff"), ApiJson.Options);
+
+        Assert.Equal(longestName, created.Name);
+        Assert.Equal(HttpStatusCode.BadRequest, createTooLong.StatusCode);
+
+
+        // Đổi tên
+        var shortTag = await CreateTagAsync(client, "Tên ngắn");
+        var renamedName = "Lớp: " + new string('đ', SaveTagRequestValidator.maxNameLength - 5);
+
+        var rename = await client.PutAsJsonAsync($"/api/tags/{shortTag.Id}", new SaveTagRequest(renamedName, "#ffffff"), ApiJson.Options);
+        var renameTooLong = await client.PutAsJsonAsync($"/api/tags/{shortTag.Id}", new SaveTagRequest(tooLongName, "#ffffff"), ApiJson.Options);
+
+        Assert.Equal(HttpStatusCode.OK, rename.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, renameTooLong.StatusCode);
+
+
+        // Đọc lại từ database: đủ chữ, không bị cắt
+        var tags = await client.GetFromJsonAsync<List<TagResponse>>("/api/tags", ApiJson.Options);
+
+        Assert.Equal(longestName, Assert.Single(tags!, t => t.Id == created.Id).Name);
+        Assert.Equal(renamedName, Assert.Single(tags!, t => t.Id == shortTag.Id).Name);
+    }
+
+
     // ---------- Ưu tiên, mốc nhắc, checklist ----------
 
     [Fact]

@@ -14,7 +14,8 @@ public record TagResponse(Guid Id, string Name, string Color, List<GradeItem> Gr
 
 public static partial class SaveTagRequestValidator
 {
-    private const int maxNameLength = 50;
+    /// <summary>Bằng độ dài cột Name trong bảng Tags (xem AppDbContext).</summary>
+    public const int maxNameLength = 100;
 
 
     public static Dictionary<string, string[]> Validate(SaveTagRequest request)

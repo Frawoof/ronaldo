@@ -82,7 +82,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
         modelBuilder.Entity<Tag>(tag =>
         {
-            tag.Property(t => t.Name).HasMaxLength(50);
+            tag.Property(t => t.Name).HasMaxLength(100);
             tag.Property(t => t.Color).HasMaxLength(7);
             tag.Property(t => t.TargetScore).HasPrecision(4, 2);
 
