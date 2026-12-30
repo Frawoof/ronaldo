@@ -21,7 +21,9 @@ describe('file đính kèm', () => {
   })
 
   it('biết file nào xem được trong app', () => {
-    expect(['a.PNG', 'b.pdf', 'c.docx', 'd.doc', 'e.xlsx'].map(viewerKind)).toEqual(['image', 'pdf', 'word', null, null])
+    expect(['a.PNG', 'b.pdf', 'c.docx', 'd.xlsx', 'e.csv', 'f.doc', 'g.xls'].map(viewerKind)).toEqual([
+      'image', 'pdf', 'word', 'excel', 'excel', null, null,
+    ])
   })
 
   it('cỡ file và loại ảnh', () => {

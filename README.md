@@ -220,7 +220,7 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 - Màn hình đầu hiện mỗi môn một thẻ trải hết chiều ngang, đọc được luôn 3 note đầu (note ghim đứng trước, mỗi note tối đa 3 dòng). Bấm thẻ để mở môn, bấm link để mở link.
 - Trên thẻ có sẵn nút sửa, xóa cho từng note và cho cả môn (đổi tên, đổi màu).
 - Đính kèm file vào note (Word, Excel, PowerPoint, PDF, ảnh, txt, csv, zip, rar): nút trong ô soạn, kéo thả vào note, hoặc dán ảnh bằng `Ctrl + V`. Ảnh nặng được thu nhỏ trước khi tải lên.
-- Xem ngay trong app: ảnh, PDF (thư viện pdf.js), Word `.docx` (docx-preview). File được đọc trên máy người dùng, không gửi qua dịch vụ khác. Excel, `.doc` đời cũ và các loại còn lại thì tải về.
+- Xem ngay trong app: ảnh, PDF (thư viện pdf.js), Word `.docx` (docx-preview), Excel `.xlsx` / `.csv` (tự đọc, ở `client/src/utils/excel/`). File được đọc trên máy người dùng, không gửi qua dịch vụ khác. PowerPoint, `.doc` / `.xls` đời cũ và các loại còn lại thì tải về.
 - File lưu trong database, bảng `NoteFiles` (thông tin) và `NoteFileContents` (nội dung). Giới hạn ở `Contracts/NoteFileRules.cs`: 10MB mỗi file, 10 file mỗi note, 100MB mỗi người, 300MB cả app (Neon miễn phí có 0.5GB).
 - Bấm vào thẻ note để sửa tại chỗ (`Ctrl + Enter` để lưu). Đổi môn của note bằng nút **Đổi môn**.
 - Ô tìm kiếm ở màn hình đầu tìm trong mọi môn, gõ không dấu cũng được.

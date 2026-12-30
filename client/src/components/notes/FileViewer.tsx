@@ -5,7 +5,8 @@ import { CloseIcon, MinusIcon, PlusIcon } from '../icons'
 import { ViewerMessage } from './ViewerMessage'
 
 
-// Thư viện đọc PDF / Word khá nặng: chỉ tải khi mở file đầu tiên
+// Phần đọc PDF / Word / Excel khá nặng: chỉ tải khi mở file đầu tiên
+const ExcelSheets = lazy(() => import('./ExcelSheets'))
 const PdfPages = lazy(() => import('./PdfPages'))
 const WordPages = lazy(() => import('./WordPages'))
 
@@ -20,7 +21,7 @@ interface FileViewerProps {
 const zoomLevels = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
 
 
-/** Xem ảnh, PDF, Word ngay trong app. Bấm ra ngoài, nút × hoặc phím Esc để đóng. */
+/** Xem ảnh, PDF, Word, Excel ngay trong app. Bấm ra ngoài, nút × hoặc phím Esc để đóng. */
 export function FileViewer({ file, url, onClose }: FileViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [zoom, setZoom] = useState(1)
@@ -82,6 +83,7 @@ export function FileViewer({ file, url, onClose }: FileViewerProps) {
           <Suspense fallback={<ViewerMessage>Đang mở file...</ViewerMessage>}>
             {kind === 'image' && <ZoomableImage url={url} name={file.name} zoom={zoom} />}
             {kind === 'pdf' && <PdfPages url={url} zoom={zoom} />}
+            {kind === 'excel' && <ExcelSheets url={url} name={file.name} zoom={zoom} />}
             {kind === 'word' && <WordPages url={url} zoom={zoom} />}
           </Suspense>
         </div>

@@ -77,8 +77,8 @@ export default defineConfig({
 
       injectManifest: {
         // Video góc app có thể nặng: không tải sẵn khi cài app
-        // Trình xem PDF / Word chỉ tải khi mở file
-        globIgnores: ['**/media/**', 'pdfjs/**', '**/assets/{pdf,Pdf,Word,docx}*'],
+        // Trình xem PDF / Word / Excel chỉ tải khi mở file
+        globIgnores: ['**/media/**', 'pdfjs/**', '**/assets/{pdf,Pdf,Word,docx,Excel,jszip}*'],
       },
     }),
   ],

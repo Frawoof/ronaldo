@@ -27,13 +27,14 @@ export function isViewableImage(name: string): boolean {
 }
 
 
-/** Cách xem file ngay trong app; null = chỉ tải về được (Excel, .doc đời cũ, zip...). */
-export function viewerKind(name: string): 'image' | 'pdf' | 'word' | null {
+/** Cách xem file ngay trong app; null = chỉ tải về được (PowerPoint, .doc và .xls đời cũ, zip...). */
+export function viewerKind(name: string): 'image' | 'pdf' | 'word' | 'excel' | null {
   const extension = fileExtension(name)
 
   if (isViewableImage(name)) return 'image'
   if (extension === 'pdf') return 'pdf'
   if (extension === 'docx') return 'word'
+  if (extension === 'xlsx' || extension === 'csv') return 'excel'
 
   return null
 }

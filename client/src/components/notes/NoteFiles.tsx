@@ -9,7 +9,7 @@ const documentClasses =
   'flex max-w-full items-center gap-2.5 self-end rounded-xl border border-slate-200 py-1.5 pl-1.5 pr-3 text-left transition-colors hover:border-gold hover:bg-gold/10 dark:border-night-700'
 
 
-/** File đính kèm của note: ảnh hiện hình nhỏ. Bấm vào ảnh, PDF, Word thì xem trong app; loại khác thì tải về. */
+/** File đính kèm của note: ảnh hiện hình nhỏ. Bấm vào ảnh, PDF, Word, Excel thì xem trong app; loại khác thì tải về. */
 export function NoteFiles({ note }: { note: SubjectNote }) {
   const [openFile, setOpenFile] = useState<NoteFile | null>(null)
 
