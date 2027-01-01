@@ -11,10 +11,18 @@ public record SaveHabitRequest(
     List<int>? Weekdays,
     int IntervalDays,
     DateOnly StartDate,
-    int? ReminderMinutes);
+    int? ReminderMinutes,
+    Guid? MeterId = null,
+    int EveryAmount = 0,
+    int? EveryMonths = null,
+    int StartValue = 0);
 
 
 public record PauseHabitRequest(bool IsPaused);
+
+
+/// <summary>Một lần làm của việc theo số.</summary>
+public record MeterCheckResponse(DateOnly Date, int Value);
 
 
 public record HabitResponse(
@@ -28,7 +36,12 @@ public record HabitResponse(
     DateOnly StartDate,
     int? ReminderMinutes,
     List<HabitPause> Pauses,
-    List<DateOnly> CheckedDates)
+    List<DateOnly> CheckedDates,
+    Guid? MeterId,
+    int EveryAmount,
+    int? EveryMonths,
+    int StartValue,
+    List<MeterCheckResponse> MeterChecks)
 {
     public static HabitResponse FromEntity(Habit habit) => new(
         habit.Id,
@@ -41,7 +54,16 @@ public record HabitResponse(
         habit.StartDate,
         habit.ReminderMinutes,
         habit.Pauses,
-        habit.Checks.Select(check => check.Date).Order().ToList());
+        habit.Checks.Select(check => check.Date).Order().ToList(),
+        habit.MeterId,
+        habit.EveryAmount,
+        habit.EveryMonths,
+        habit.StartValue,
+        habit.Checks
+            .Where(check => check.Value is not null)
+            .OrderBy(check => check.Date)
+            .Select(check => new MeterCheckResponse(check.Date, check.Value!.Value))
+            .ToList());
 }
 
 
@@ -85,6 +107,19 @@ public static partial class SaveHabitRequestValidator
         if (request.Schedule == HabitSchedule.Interval && request.IntervalDays is < minIntervalDays or > maxIntervalDays)
         {
             errors["intervalDays"] = [$"Số ngày phải từ {minIntervalDays} đến {maxIntervalDays}."];
+        }
+
+        if (request.Schedule == HabitSchedule.Meter)
+        {
+            if (request.EveryAmount is < 1 or > MeterRules.maxValue || request.StartValue is < 0 or > MeterRules.maxValue)
+            {
+                errors["everyAmount"] = ["Số không hợp lệ."];
+            }
+
+            if (request.EveryMonths is < 1 or > 120)
+            {
+                errors["everyMonths"] = ["Số tháng phải từ 1 đến 120."];
+            }
         }
 
         if (request.ReminderMinutes is < 0 or >= 24 * 60)

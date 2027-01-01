@@ -69,6 +69,10 @@ function firstCountedDay(habit: Habit): number {
 }
 
 
+/** Việc theo ngày; việc theo số thì xem utils/meters.ts. */
+export const isDayHabit = (habit: Habit) => habit.schedule !== 'meter'
+
+
 /** Ngày này theo lịch có phải làm không. Chỉ có nghĩa với việc theo thứ trong tuần. */
 export function isScheduledOn(habit: Habit, day: number): boolean {
   return day >= firstCountedDay(habit) && habit.weekdays.includes(weekdayOf(day)) && !isPausedOn(habit, day)

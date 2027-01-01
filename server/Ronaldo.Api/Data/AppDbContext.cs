@@ -20,6 +20,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<Habit> Habits => Set<Habit>();
 
+    public DbSet<Meter> Meters => Set<Meter>();
+
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
@@ -189,6 +191,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
             habit.Navigation(h => h.Checks).AutoInclude();
 
+            habit.HasOne<Meter>()
+                .WithMany()
+                .HasForeignKey(h => h.MeterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             habit.HasOne<AppUser>()
                 .WithMany()
                 .HasForeignKey(h => h.UserId)
@@ -196,6 +203,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
             // CHỐT BẢO MẬT: giống Deadlines. Các lần tick không có DbSet riêng, chỉ đọc được qua việc của mình.
             habit.HasQueryFilter(h => h.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<Meter>(meter =>
+        {
+            meter.Property(m => m.Name).HasMaxLength(60);
+            meter.Property(m => m.Unit).HasMaxLength(12);
+
+            meter.HasIndex(m => m.UserId);
+
+            meter.OwnsMany(m => m.Readings, readings =>
+            {
+                readings.ToJson();
+            });
+
+            meter.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(m => m.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            meter.HasQueryFilter(m => m.UserId == currentUserId);
         });
 
 

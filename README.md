@@ -218,6 +218,7 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 
 - Các việc lặp mãi, tách khỏi deadline: hằng ngày, chọn thứ, hoặc mỗi N ngày tính từ lần làm gần nhất. Tick mỗi lần làm để nối chuỗi.
 - Việc hằng ngày / theo thứ: bỏ một ngày là đếm lại. Việc mỗi N ngày: trễ 1 ngày vẫn giữ chuỗi. Ngày tạm dừng không tính. Tick bù được trong 7 ngày.
+- Việc theo số (thay dầu mỗi 2000 km): nhiều việc dùng chung một đồng hồ (`Meters`), nhập số km một lần là mọi việc của xe cập nhật. App đoán ngày tới mốc theo tốc độ đi; tới mốc thì nhắc 3 ngày một lần, 14 ngày chưa ghi số thì nhắc cập nhật. Tính ở `client/src/utils/meters.ts` và `Services/MeterCalculator.cs`.
 - Nhắc đúng giờ đã chọn vào ngày tới hạn; tối (20:30) vẫn chưa tick thì nhắc thêm một lần. Thông báo có nút **Đã xong**.
 - Số trên menu là số việc hôm nay chưa tick.
 - Chuỗi tính ở `client/src/utils/habits.ts`. Quy tắc "hôm nay có phải làm không" có thêm một bản ở `Services/HabitCalendar.cs` để gửi lời nhắc; đổi thì đổi cả hai.

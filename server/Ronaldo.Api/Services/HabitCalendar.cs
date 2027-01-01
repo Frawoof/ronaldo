@@ -14,10 +14,10 @@ public static class HabitCalendar
     }
 
 
-    /// <summary>Tới hạn mà hôm nay chưa tick.</summary>
+    /// <summary>Tới hạn mà hôm nay chưa tick. Việc theo số thì xem MeterCalculator.IsDue.</summary>
     public static bool NeedsDoing(Habit habit, DateOnly today)
     {
-        if (today < habit.StartDate || IsPausedOn(habit, today) || habit.Checks.Any(check => check.Date == today))
+        if (habit.Schedule == HabitSchedule.Meter || today < habit.StartDate || IsPausedOn(habit, today) || habit.Checks.Any(check => check.Date == today))
         {
             return false;
         }

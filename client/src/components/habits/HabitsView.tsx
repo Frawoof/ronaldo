@@ -3,10 +3,11 @@ import type { HabitStore } from '../../hooks/useHabits'
 import type { Habit, SaveHabitInput } from '../../types/habit'
 import { celebrateNewItem } from '../../utils/confetti'
 import { tagColors } from '../../utils/deadlineOptions'
-import { habitStatus, type HabitStatus } from '../../utils/habits'
+import { habitStatus, isDayHabit, type HabitStatus } from '../../utils/habits'
 import { PlusIcon } from '../icons'
 import { HabitCard } from './HabitCard'
 import { HabitFormDialog } from './HabitFormDialog'
+import { MeterSection } from './MeterSection'
 
 
 interface HabitsViewProps {
@@ -29,6 +30,7 @@ const suggestions: Partial<SaveHabitInput>[] = [
   { name: 'Uống creatine', icon: '💪', color: '#22c55e' },
   { name: 'Uống thuốc', icon: '💊', color: '#ef4444' },
   { name: 'Thay vỏ gối', icon: '🛏️', color: '#3b82f6', schedule: 'interval', weekdays: [], intervalDays: 2 },
+  { name: 'Thay dầu xe', icon: '🛢️', color: '#f97316', schedule: 'meter', weekdays: [], everyAmount: 2000, reminderMinutes: 9 * 60 },
 ]
 
 
@@ -36,7 +38,7 @@ const suggestions: Partial<SaveHabitInput>[] = [
 export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
   const [form, setForm] = useState<FormState>(null)
 
-  const items = store.habits.map((habit) => ({ habit, status: habitStatus(habit, today) }))
+  const items = store.habits.filter(isDayHabit).map((habit) => ({ habit, status: habitStatus(habit, today) }))
   const todayItems = items.filter((item) => item.status.isForToday)
   const pausedItems = items.filter((item) => item.status.isPaused && !item.status.isForToday)
   const laterItems = items
@@ -58,6 +60,10 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
         intervalDays: 0,
         startDate: today,
         reminderMinutes: 8 * 60,
+        meterId: null,
+        everyAmount: 0,
+        everyMonths: null,
+        startValue: 0,
         ...suggestion,
       },
     })
@@ -78,7 +84,7 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
 
 
   const confirmDelete = (habit: Habit) => {
-    if (window.confirm(`Xóa "${habit.name}"? Chuỗi và lịch sử đã tick sẽ mất hẳn. Nếu chỉ nghỉ một thời gian thì nên bấm "Tạm dừng".`)) {
+    if (window.confirm(`Xóa "${habit.name}"? Chuỗi và lịch sử sẽ mất hẳn.${isDayHabit(habit) ? ' Nếu chỉ nghỉ một thời gian thì nên bấm "Tạm dừng".' : ''}`)) {
       void store.deleteHabit(habit.id)
     }
   }
@@ -116,7 +122,7 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
 
       {store.isLoading && <p className="py-12 text-center text-slate-500">Đang tải...</p>}
 
-      {!store.isLoading && items.length === 0 && (
+      {!store.isLoading && store.habits.length === 0 && store.meters.length === 0 && (
         <div className="py-8 text-center">
           <p className="text-lg font-semibold">Giữ phong độ mỗi ngày</p>
           <p className="mt-1 text-slate-500 dark:text-slate-400">Thêm việc cần lặp lại, tick mỗi lần làm để nối dài chuỗi. Thử một việc:</p>
@@ -146,13 +152,26 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
 
       {pausedItems.length > 0 && <HabitSection title="Đang tạm dừng">{renderCards(pausedItems)}</HabitSection>}
 
+      {store.meters.map((meter) => (
+        <MeterSection
+          key={meter.id}
+          meter={meter}
+          store={store}
+          today={today}
+          onEdit={(habit) => setForm({ habit, initialValue: habit })}
+          onDelete={confirmDelete}
+          onDone={celebrateNewItem}
+        />
+      ))}
+
       {form && (
         <HabitFormDialog
           initialValue={form.initialValue}
           isEditing={form.habit !== null}
-          onSave={({ name, icon, color, schedule, weekdays, intervalDays, startDate, reminderMinutes }) =>
-            store.saveHabit(form.habit?.id ?? null, { name, icon, color, schedule, weekdays, intervalDays, startDate, reminderMinutes })
-          }
+          meters={store.meters}
+          today={today}
+          onCreateMeter={store.createMeter}
+          onSave={(input) => store.saveHabit(form.habit?.id ?? null, input)}
           onClose={() => setForm(null)}
         />
       )}

@@ -3,6 +3,7 @@ using Ronaldo.Api.Auth;
 using Ronaldo.Api.Contracts;
 using Ronaldo.Api.Data;
 using Ronaldo.Api.Models;
+using Ronaldo.Api.Services;
 using Ronaldo.Api.Services.Push;
 
 namespace Ronaldo.Api.Endpoints;
@@ -28,6 +29,8 @@ public static class HabitEndpoints
         group.MapPut("/{id:guid}/pause", PauseHabit);
         group.MapPut("/{id:guid}/checks/{date}", CheckDay);
         group.MapDelete("/{id:guid}/checks/{date}", UncheckDay);
+        group.MapPut("/{id:guid}/meter-checks/{date}", CheckAtValue);
+        group.MapDelete("/{id:guid}/meter-checks/{date}", DeleteMeterCheck);
         group.MapDelete("/{id:guid}", DeleteHabit);
 
         return group;
@@ -44,7 +47,7 @@ public static class HabitEndpoints
 
     private static async Task<IResult> CreateHabit(SaveHabitRequest request, AppDbContext db, ICurrentUser currentUser)
     {
-        var errors = SaveHabitRequestValidator.Validate(request);
+        var errors = await ValidateAsync(request, db);
 
         if (errors.Count == 0 && await db.Habits.CountAsync() >= maxHabitsPerUser)
         {
@@ -58,6 +61,7 @@ public static class HabitEndpoints
 
         var habit = new Habit { UserId = currentUser.UserId };
         ApplyRequest(habit, request);
+        await AddStartReadingAsync(habit, db);
 
         db.Habits.Add(habit);
         await db.SaveChangesAsync();
@@ -68,7 +72,7 @@ public static class HabitEndpoints
 
     private static async Task<IResult> UpdateHabit(Guid id, SaveHabitRequest request, AppDbContext db)
     {
-        var errors = SaveHabitRequestValidator.Validate(request);
+        var errors = await ValidateAsync(request, db);
 
         if (errors.Count > 0)
         {
@@ -119,7 +123,8 @@ public static class HabitEndpoints
 
         return await ChangeHabitAsync(db, id, habit =>
         {
-            if (habit.Checks.All(check => check.Date != date))
+            // Việc theo số phải kèm số, dùng meter-checks
+            if (habit.Schedule != HabitSchedule.Meter && habit.Checks.All(check => check.Date != date))
             {
                 habit.Checks.Add(new HabitCheck { HabitId = habit.Id, Date = date });
             }
@@ -135,6 +140,58 @@ public static class HabitEndpoints
         }
 
         return await ChangeHabitAsync(db, id, habit => habit.Checks.RemoveAll(check => check.Date == date));
+    }
+
+
+    /// <summary>
+    /// Làm xong một việc theo số: ghi lại số lúc làm, đồng thời cập nhật luôn đồng hồ.
+    /// Ngày nào cũng được, vì lần thay dầu có thể đã từ tháng trước.
+    /// </summary>
+    private static async Task<IResult> CheckAtValue(
+        Guid id, DateOnly date, MeterValueRequest request, AppDbContext db, ICurrentUser currentUser)
+    {
+        var habit = await db.Habits.SingleOrDefaultAsync(h => h.Id == id && h.Schedule == HabitSchedule.Meter);
+        var meter = habit is null ? null : await db.Meters.SingleOrDefaultAsync(m => m.Id == habit.MeterId);
+
+        if (habit is null || meter is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (request.Value is < 0 or > MeterRules.maxValue || date > (await FindLocalTodayAsync(db, currentUser)).AddDays(1))
+        {
+            return MeterEndpoints.ValueProblem("Số hoặc ngày không hợp lệ.");
+        }
+
+        if (MeterCalculator.SetReading(meter, date, request.Value) is { } problem)
+        {
+            return MeterEndpoints.ValueProblem(problem);
+        }
+
+        return await ChangeHabitAsync(db, id, changed =>
+        {
+            var check = changed.Checks.FirstOrDefault(item => item.Date == date);
+
+            if (check is null)
+            {
+                check = new HabitCheck { HabitId = changed.Id, Date = date };
+                changed.Checks.Add(check);
+            }
+
+            check.Value = request.Value;
+
+            // Làm rồi thì lần tới hạn sau được nhắc ngay, không phải chờ cho đủ khoảng cách
+            changed.LastReminderDate = null;
+        });
+    }
+
+
+    private static Task<IResult> DeleteMeterCheck(Guid id, DateOnly date, AppDbContext db)
+    {
+        return ChangeHabitAsync(db, id, habit =>
+        {
+            if (habit.Schedule == HabitSchedule.Meter) habit.Checks.RemoveAll(check => check.Date == date);
+        });
     }
 
 
@@ -184,6 +241,7 @@ public static class HabitEndpoints
 
     private static void ApplyRequest(Habit habit, SaveHabitRequest request)
     {
+        var usesMeter = request.Schedule == HabitSchedule.Meter;
         var usesWeekdays = request.Schedule == HabitSchedule.Weekdays;
 
         habit.Name = request.Name!.Trim();
@@ -191,13 +249,44 @@ public static class HabitEndpoints
         habit.Color = request.Color!.ToLowerInvariant();
         habit.Schedule = request.Schedule;
         habit.Weekdays = usesWeekdays ? request.Weekdays!.Distinct().Order().ToList() : [];
-        habit.IntervalDays = usesWeekdays ? 0 : request.IntervalDays;
+        habit.IntervalDays = request.Schedule == HabitSchedule.Interval ? request.IntervalDays : 0;
+        habit.MeterId = usesMeter ? request.MeterId : null;
+        habit.EveryAmount = usesMeter ? request.EveryAmount : 0;
+        habit.EveryMonths = usesMeter ? request.EveryMonths : null;
+        habit.StartValue = usesMeter ? request.StartValue : 0;
         habit.StartDate = request.StartDate;
         habit.ReminderMinutes = request.ReminderMinutes;
     }
 
 
-    private static async Task<DateOnly> FindLocalTodayAsync(AppDbContext db, ICurrentUser currentUser)
+    private static async Task<Dictionary<string, string[]>> ValidateAsync(SaveHabitRequest request, AppDbContext db)
+    {
+        var errors = SaveHabitRequestValidator.Validate(request);
+
+        // db.Meters đã lọc theo user → đồng hồ của người khác coi như không tồn tại
+        if (request.Schedule == HabitSchedule.Meter && !await db.Meters.AnyAsync(m => m.Id == request.MeterId))
+        {
+            errors["meterId"] = ["Chọn đồng hồ cho việc này."];
+        }
+
+        return errors;
+    }
+
+
+    /// <summary>Lần làm trước khi dùng app cũng là một số trên đồng hồ: có thêm nó thì đoán được tốc độ đi ngay.</summary>
+    private static async Task AddStartReadingAsync(Habit habit, AppDbContext db)
+    {
+        var meter = habit.MeterId is null ? null : await db.Meters.SingleAsync(m => m.Id == habit.MeterId);
+
+        if (meter is not null && meter.Readings.All(reading => reading.Date != habit.StartDate))
+        {
+            // Số không khớp với các số đã ghi thì thôi, không bắt buộc
+            MeterCalculator.SetReading(meter, habit.StartDate, habit.StartValue);
+        }
+    }
+
+
+    public static async Task<DateOnly> FindLocalTodayAsync(AppDbContext db, ICurrentUser currentUser)
     {
         var timeZoneId = await db.Users.Where(u => u.Id == currentUser.UserId).Select(u => u.TimeZoneId).SingleAsync();
         var timeZone = ReminderService.FindTimeZone(timeZoneId);

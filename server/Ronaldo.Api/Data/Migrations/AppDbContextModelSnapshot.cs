@@ -193,6 +193,12 @@ namespace Ronaldo.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("EveryAmount")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EveryMonths")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Icon")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -206,6 +212,9 @@ namespace Ronaldo.Api.Data.Migrations
 
                     b.Property<DateOnly?>("LastReminderDate")
                         .HasColumnType("date");
+
+                    b.Property<Guid?>("MeterId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -221,6 +230,9 @@ namespace Ronaldo.Api.Data.Migrations
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
 
+                    b.Property<int>("StartValue")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -229,6 +241,8 @@ namespace Ronaldo.Api.Data.Migrations
                         .HasColumnType("integer[]");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MeterId");
 
                     b.HasIndex("UserId");
 
@@ -243,9 +257,44 @@ namespace Ronaldo.Api.Data.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<int?>("Value")
+                        .HasColumnType("integer");
+
                     b.HasKey("HabitId", "Date");
 
                     b.ToTable("HabitChecks", (string)null);
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.Meter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("LastAskDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Meters");
                 });
 
             modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>
@@ -488,6 +537,11 @@ namespace Ronaldo.Api.Data.Migrations
 
             modelBuilder.Entity("Ronaldo.Api.Models.Habit", b =>
                 {
+                    b.HasOne("Ronaldo.Api.Models.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Ronaldo.Api.Models.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -527,6 +581,40 @@ namespace Ronaldo.Api.Data.Migrations
                         .HasForeignKey("HabitId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.Meter", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Ronaldo.Api.Models.MeterReading", "Readings", b1 =>
+                        {
+                            b1.Property<Guid>("MeterId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("Date");
+
+                            b1.Property<int>("Value");
+
+                            b1.HasKey("MeterId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Meters");
+
+                            b1
+                                .ToJson("Readings")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MeterId");
+                        });
+
+                    b.Navigation("Readings");
                 });
 
             modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>

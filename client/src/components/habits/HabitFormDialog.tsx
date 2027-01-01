@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { SaveHabitInput } from '../../types/habit'
+import type { CreateMeterInput, Meter } from '../../types/meter'
 import { tagColors } from '../../utils/deadlineOptions'
 import { minutesToTime, timeToMinutes, weekdayOptions } from '../../utils/habits'
+import { formatValue, parseValue } from '../../utils/meters'
 import { ChipGroup } from '../ChipGroup'
 import { CloseIcon } from '../icons'
+import { MeterFields, type MeterFieldValues } from './MeterFields'
 
 
 interface HabitFormDialogProps {
   initialValue: SaveHabitInput
   isEditing: boolean
+  meters: Meter[]
+  today: string
+
+  /** Lỗi thì ném ra, form tự hiện */
+  onCreateMeter: (input: CreateMeterInput) => Promise<Meter>
 
   /** Trả về true nếu lưu được */
   onSave: (input: SaveHabitInput) => Promise<boolean>
@@ -16,23 +24,25 @@ interface HabitFormDialogProps {
 }
 
 
-type ScheduleChoice = 'daily' | 'weekdays' | 'interval'
+type ScheduleChoice = 'daily' | 'weekdays' | 'interval' | 'meter'
 
 const scheduleOptions: { value: ScheduleChoice; label: string }[] = [
   { value: 'daily', label: 'Hằng ngày' },
   { value: 'weekdays', label: 'Chọn thứ' },
   { value: 'interval', label: 'Mỗi mấy ngày' },
+  { value: 'meter', label: 'Theo km' },
 ]
 
 const everyDay = [0, 1, 2, 3, 4, 5, 6]
 
-const icons = ['💪', '💊', '💧', '🏃', '📖', '🛏️', '🧺', '🧹', '🦷', '🪴', '😴', '⚽']
+const icons = ['💪', '💊', '💧', '🏃', '📖', '🛏️', '🧺', '🧹', '🦷', '🪴', '😴', '⚽', '🛢️', '🏍️', '🔧']
 
 const inputClass =
   'rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 dark:border-night-700 dark:bg-night-950'
 
 
-export function HabitFormDialog({ initialValue, isEditing, onSave, onClose }: HabitFormDialogProps) {
+export function HabitFormDialog(props: HabitFormDialogProps) {
+  const { initialValue, isEditing, meters, today, onCreateMeter, onSave, onClose } = props
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [values, setValues] = useState(initialValue)
   const [intervalText, setIntervalText] = useState(String(initialValue.intervalDays || 2))
@@ -40,9 +50,19 @@ export function HabitFormDialog({ initialValue, isEditing, onSave, onClose }: Ha
   const [isSaving, setIsSaving] = useState(false)
 
   const [choice, setChoice] = useState<ScheduleChoice>(() => {
-    if (initialValue.schedule === 'interval') return 'interval'
+    if (initialValue.schedule !== 'weekdays') return initialValue.schedule
 
     return initialValue.weekdays.length === 7 ? 'daily' : 'weekdays'
+  })
+
+  const [meterFields, setMeterFields] = useState<MeterFieldValues>({
+    meterId: initialValue.meterId ?? meters[0]?.id ?? 'new',
+    newName: '',
+    newUnit: 'km',
+    currentValue: '',
+    everyAmount: initialValue.everyAmount ? formatValue(initialValue.everyAmount) : '',
+    everyMonths: initialValue.everyMonths ? String(initialValue.everyMonths) : '',
+    startValue: isEditing && initialValue.schedule === 'meter' ? formatValue(initialValue.startValue) : '',
   })
 
   useEffect(() => {
@@ -51,6 +71,51 @@ export function HabitFormDialog({ initialValue, isEditing, onSave, onClose }: Ha
 
 
   const update = (change: Partial<SaveHabitInput>) => setValues((current) => ({ ...current, ...change }))
+
+
+  /** Kiểm tra phần "Theo km" và tạo đồng hồ mới nếu cần. Trả về chữ = lời báo lỗi. */
+  const readMeterFields = async (): Promise<Partial<SaveHabitInput> | string> => {
+    const everyAmount = parseValue(meterFields.everyAmount)
+    const everyMonths = meterFields.everyMonths.trim() === '' ? null : parseValue(meterFields.everyMonths)
+    const startValue = meterFields.startValue.trim() === '' ? null : parseValue(meterFields.startValue)
+
+    if (!everyAmount) return 'Nhập bao nhiêu km thì làm một lần.'
+    if (meterFields.everyMonths.trim() !== '' && !(everyMonths && everyMonths <= 120)) return 'Số tháng phải từ 1 đến 120, hoặc để trống.'
+    if (meterFields.startValue.trim() !== '' && startValue === null) return 'Số lúc làm gần nhất chưa đúng. Không nhớ thì để trống.'
+
+    let meter = meters.find((item) => item.id === meterFields.meterId)
+
+    if (!meter) {
+      const value = parseValue(meterFields.currentValue)
+
+      if (!meterFields.newName.trim()) return 'Nhập tên xe hoặc máy.'
+      if (value === null) return 'Nhập số đang hiện trên đồng hồ.'
+      if (startValue !== null && startValue > value) return 'Số lúc làm gần nhất không thể lớn hơn số hiện tại.'
+
+      try {
+        meter = await onCreateMeter({ name: meterFields.newName.trim(), unit: meterFields.newUnit.trim() || 'km', date: today, value })
+      } catch (error) {
+        return (error as Error).message
+      }
+
+      // Lưu việc bị lỗi thì lần bấm sau dùng lại đồng hồ này, không tạo thêm
+      setMeterFields((current) => ({ ...current, meterId: meter!.id }))
+    }
+
+    const currentValue = meter.readings[meter.readings.length - 1].value
+
+    if (startValue !== null && startValue > currentValue) return `Số lúc làm gần nhất không thể lớn hơn số hiện tại (${formatValue(currentValue)}).`
+
+    return {
+      meterId: meter.id,
+      everyAmount,
+      everyMonths,
+
+      // Không nhớ lần trước thì bắt đầu đếm từ bây giờ
+      startValue: startValue ?? currentValue,
+      startDate: startValue === null ? today : values.startDate,
+    }
+  }
 
 
   const handleSubmit = async (event: FormEvent) => {
@@ -69,12 +134,21 @@ export function HabitFormDialog({ initialValue, isEditing, onSave, onClose }: Ha
     setErrorMessage(null)
     setIsSaving(true)
 
+    const meterInput = choice === 'meter' ? await readMeterFields() : { meterId: null, everyAmount: 0, everyMonths: null, startValue: 0 }
+
+    if (typeof meterInput === 'string') {
+      setIsSaving(false)
+
+      return setErrorMessage(meterInput)
+    }
+
     const isSaved = await onSave({
       ...values,
       name: values.name.trim(),
-      schedule: choice === 'interval' ? 'interval' : 'weekdays',
-      weekdays: choice === 'interval' ? [] : weekdays,
+      schedule: choice === 'daily' ? 'weekdays' : choice,
+      weekdays: choice === 'daily' || choice === 'weekdays' ? weekdays : [],
       intervalDays: choice === 'interval' ? intervalDays : 0,
+      ...meterInput,
     })
 
     setIsSaving(false)
@@ -172,18 +246,31 @@ export function HabitFormDialog({ initialValue, isEditing, onSave, onClose }: Ha
               </label>
             )}
 
-            {isEditing && <p className="text-xs text-slate-500 dark:text-slate-400">Đổi lịch thì chuỗi được tính lại theo lịch mới.</p>}
+            {choice === 'meter' && (
+              <MeterFields
+                meters={meters}
+                values={meterFields}
+                onChange={(change) => setMeterFields((current) => ({ ...current, ...change }))}
+                inputClass={inputClass}
+              />
+            )}
+
+            {isEditing && choice !== 'meter' && <p className="text-xs text-slate-500 dark:text-slate-400">Đổi lịch thì chuỗi được tính lại theo lịch mới.</p>}
           </FormRow>
 
-          <FormRow label="Bắt đầu từ">
-            <input
-              type="date"
-              value={values.startDate}
-              onChange={(event) => event.target.value && update({ startDate: event.target.value })}
-              aria-label="Bắt đầu từ"
-              className={`w-fit ${inputClass}`}
-            />
-          </FormRow>
+          {/* Không nhớ lần làm trước thì không cần hỏi ngày */}
+          {(choice !== 'meter' || meterFields.startValue.trim() !== '') && (
+            <FormRow label={choice === 'meter' ? 'Ngày làm gần nhất' : 'Bắt đầu từ'}>
+              <input
+                type="date"
+                value={values.startDate}
+                onChange={(event) => event.target.value && update({ startDate: event.target.value })}
+                aria-label={choice === 'meter' ? 'Ngày làm gần nhất' : 'Bắt đầu từ'}
+                max={choice === 'meter' ? today : undefined}
+                className={`w-fit ${inputClass}`}
+              />
+            </FormRow>
+          )}
 
           <FormRow label="Nhắc">
             <div className="flex flex-wrap items-center gap-3">
@@ -207,7 +294,10 @@ export function HabitFormDialog({ initialValue, isEditing, onSave, onClose }: Ha
 
             {values.reminderMinutes !== null && (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Chỉ nhắc ngày tới hạn. Tối vẫn chưa tick thì nhắc thêm một lần. Cần bật thông báo trong Cài đặt.
+                {choice === 'meter'
+                  ? 'Nhắc khi tới mốc, và khi 2 tuần chưa cập nhật số. '
+                  : 'Chỉ nhắc ngày tới hạn. Tối vẫn chưa tick thì nhắc thêm một lần. '}
+                Cần bật thông báo trong Cài đặt.
               </p>
             )}
           </FormRow>

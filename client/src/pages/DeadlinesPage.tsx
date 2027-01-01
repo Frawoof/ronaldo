@@ -45,7 +45,8 @@ import { confirmDeleteTag } from '../utils/confirmDeleteTag'
 import { countPerTag, countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { sortOptions } from '../utils/deadlineOptions'
 import type { GradeDraft } from '../utils/gradeDraft'
-import { habitStatus, localDateText } from '../utils/habits'
+import { habitStatus, isDayHabit, localDateText } from '../utils/habits'
+import { meterTaskStatus } from '../utils/meters'
 import { noteHeading, pinnedNotesOf } from '../utils/noteFilters'
 import { readSavedNoteSort } from '../utils/noteOptions'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
@@ -209,16 +210,23 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   const today = localDateText(now)
 
-  // Phong độ: số việc hôm nay phải làm mà chưa tick
-  const pendingHabitCount = habitStore.habits
+  // Phong độ: số việc hôm nay phải làm mà chưa tick, cộng việc theo số đã tới mốc
+  const pendingDayCount = habitStore.habits
+    .filter(isDayHabit)
     .map((habit) => habitStatus(habit, today))
     .filter((status) => status.isForToday && !status.isDoneToday).length
+
+  const dueMeterCount = habitStore.habits.filter((habit) => {
+    const meter = habitStore.meters.find((item) => item.id === habit.meterId)
+
+    return meter && meterTaskStatus(habit, meter, today).state !== 'ok'
+  }).length
 
   // Số nhỏ trên từng mục menu
   const navCounts = {
     ...countPerView(ownAndSharedDeadlines, trashedCount, now),
     notes: noteStore.notes.length,
-    habits: pendingHabitCount,
+    habits: pendingDayCount + dueMeterCount,
   }
 
 

@@ -28,6 +28,19 @@ public static class HabitReminderPlanner
     private const int allowedLateness = 3 * 60;
 
 
+    /// <summary>Việc theo số không gấp từng ngày: nhắc cách nhau ít nhất chừng này ngày.</summary>
+    private const int meterReminderGapDays = 3;
+
+
+    /// <summary>Đang trong giờ nhắc, và lần nhắc trước đã đủ lâu.</summary>
+    public static bool CanRemindMeter(int reminderMinutes, int nowMinutes, DateOnly today, DateOnly? lastDate, int gapDays = meterReminderGapDays)
+    {
+        return nowMinutes >= reminderMinutes
+            && nowMinutes < reminderMinutes + allowedLateness
+            && (lastDate is null || today.DayNumber - lastDate.Value.DayNumber >= gapDays);
+    }
+
+
     public static HabitReminderKind Decide(
         int reminderMinutes, int nowMinutes, DateOnly today, DateOnly? lastReminderDate, DateOnly? lastFollowUpDate)
     {

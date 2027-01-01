@@ -7,6 +7,9 @@ public enum HabitSchedule
 
     /// <summary>Mỗi N ngày, tính từ lần làm gần nhất.</summary>
     Interval,
+
+    /// <summary>Theo số trên đồng hồ, ví dụ thay dầu mỗi 2000 km.</summary>
+    Meter,
 }
 
 
@@ -36,7 +39,19 @@ public class Habit
     /// <summary>Chỉ dùng với lịch Interval.</summary>
     public int IntervalDays { get; set; }
 
-    /// <summary>Ngày đầu tiên phải làm.</summary>
+    /// <summary>Đồng hồ của việc theo số. Ba trường tiếp theo cũng chỉ dùng với lịch Meter.</summary>
+    public Guid? MeterId { get; set; }
+
+    /// <summary>Cứ bao nhiêu đơn vị thì làm một lần.</summary>
+    public int EveryAmount { get; set; }
+
+    /// <summary>Hoặc quá chừng này tháng thì cũng phải làm. Null = không tính theo tháng.</summary>
+    public int? EveryMonths { get; set; }
+
+    /// <summary>Số đồng hồ của lần làm gần nhất trước khi dùng app.</summary>
+    public int StartValue { get; set; }
+
+    /// <summary>Ngày đầu tiên phải làm. Với việc theo số: ngày làm gần nhất trước khi dùng app.</summary>
     public DateOnly StartDate { get; set; }
 
     /// <summary>Giờ nhắc, tính bằng phút từ 0 giờ theo giờ địa phương. Null = không nhắc.</summary>
@@ -71,4 +86,7 @@ public class HabitCheck
     public Guid HabitId { get; set; }
 
     public DateOnly Date { get; set; }
+
+    /// <summary>Số đồng hồ lúc làm, chỉ có với việc theo số.</summary>
+    public int? Value { get; set; }
 }

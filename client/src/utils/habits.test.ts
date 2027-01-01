@@ -6,7 +6,8 @@ import { describeDue, describeSchedule, habitStatus, localDateText, minutesToTim
 function habit(extra: Partial<Habit> = {}): Habit {
   return {
     id: 'h', name: 'Creatine', icon: '💪', color: '#22c55e', schedule: 'weekdays', weekdays: [0, 1, 2, 3, 4, 5, 6],
-    intervalDays: 0, startDate: '2027-01-01', reminderMinutes: null, pauses: [], checkedDates: [], ...extra,
+    intervalDays: 0, startDate: '2027-01-01', reminderMinutes: null, pauses: [], checkedDates: [],
+    meterId: null, everyAmount: 0, everyMonths: null, startValue: 0, meterChecks: [], ...extra,
   }
 }
 

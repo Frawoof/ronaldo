@@ -9,7 +9,7 @@ namespace Ronaldo.Api.Services.Push;
 /// 1. Gửi lời nhắc theo các mốc của từng deadline (trước 1 ngày, trước 1 giờ...).
 /// 2. Gửi lại các deadline người dùng đã bấm "Nhắc lại sau".
 /// 3. Gửi tóm tắt buổi sáng.
-/// 4. Nhắc các việc trong mục Phong độ.
+/// 4. Nhắc các việc trong mục Phong độ, và nhắc cập nhật số km.
 /// </summary>
 public class ReminderService(
     IServiceScopeFactory scopeFactory,
@@ -68,6 +68,7 @@ public class ReminderService(
             await SendSnoozedRemindersAsync(db, user, timeZone, now, cancellationToken);
             await SendDailyDigestAsync(db, user, timeZone, now, cancellationToken);
             await SendHabitRemindersAsync(db, user, timeZone, now, cancellationToken);
+            await SendMeterRemindersAsync(db, user, timeZone, now, cancellationToken);
         }
     }
 
@@ -188,6 +189,7 @@ public class ReminderService(
         var habits = await db.Habits
             .IgnoreQueryFilters()
             .Where(h => h.UserId == user.Id && h.ReminderMinutes != null && h.ReminderMinutes <= nowMinutes)
+            .Where(h => h.Schedule != HabitSchedule.Meter)
             .Where(h => h.LastReminderDate != today || h.LastFollowUpDate != today)
             .ToListAsync(cancellationToken);
 
@@ -215,6 +217,64 @@ public class ReminderService(
                 HabitCheck: new HabitCheckTarget(habit.Id, today));
 
             await pushSender.SendToUserAsync(db, user.Id, message, cancellationToken);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+
+    /// <summary>
+    /// Việc theo số: tới mốc (hoặc đoán là đã tới) thì nhắc 3 ngày một lần.
+    /// Chưa tới mốc mà lâu không ghi số thì nhắc cập nhật, mỗi đồng hồ một thông báo.
+    /// </summary>
+    private async Task SendMeterRemindersAsync(
+        AppDbContext db, AppUser user, TimeZoneInfo timeZone, DateTime now, CancellationToken cancellationToken)
+    {
+        var localNow = TimeZoneInfo.ConvertTimeFromUtc(now, timeZone);
+        var today = DateOnly.FromDateTime(localNow);
+        var nowMinutes = localNow.Hour * 60 + localNow.Minute;
+
+        var habits = await db.Habits
+            .IgnoreQueryFilters()
+            .Where(h => h.UserId == user.Id && h.Schedule == HabitSchedule.Meter)
+            .Where(h => h.ReminderMinutes != null && h.ReminderMinutes <= nowMinutes && h.LastReminderDate != today)
+            .ToListAsync(cancellationToken);
+
+        if (habits.Count == 0) return;
+
+        var meters = await db.Meters
+            .IgnoreQueryFilters()
+            .Where(m => m.UserId == user.Id)
+            .ToDictionaryAsync(m => m.Id, cancellationToken);
+
+        foreach (var habit in habits)
+        {
+            var meter = meters[habit.MeterId!.Value];
+            var latest = MeterCalculator.Latest(meter);
+
+            if (MeterCalculator.IsDue(habit, meter, today))
+            {
+                if (!HabitReminderPlanner.CanRemindMeter(habit.ReminderMinutes!.Value, nowMinutes, today, habit.LastReminderDate)) continue;
+
+                habit.LastReminderDate = today;
+
+                await pushSender.SendToUserAsync(db, user.Id, new PushMessage(
+                    Title: $"{habit.Icon} {habit.Name}".Trim(),
+                    Body: $"{meter.Name}: tới lúc làm rồi. Xem đồng hồ, làm xong thì ghi lại số {meter.Unit}.",
+                    Tag: $"habit-{habit.Id}"), cancellationToken);
+            }
+            else if (latest is not null
+                && today.DayNumber - latest.Date.DayNumber >= MeterCalculator.staleDays
+                && HabitReminderPlanner.CanRemindMeter(
+                    habit.ReminderMinutes!.Value, nowMinutes, today, meter.LastAskDate, MeterCalculator.staleDays))
+            {
+                meter.LastAskDate = today;
+
+                await pushSender.SendToUserAsync(db, user.Id, new PushMessage(
+                    Title: $"{meter.Name}: cập nhật số {meter.Unit}",
+                    Body: $"Số ghi gần nhất là {MeterCalculator.Format(latest.Value)} {meter.Unit}, từ ngày {latest.Date:dd/MM}.",
+                    Tag: $"meter-{meter.Id}"), cancellationToken);
+            }
         }
 
         await db.SaveChangesAsync(cancellationToken);
