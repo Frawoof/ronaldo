@@ -214,6 +214,15 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 - Tóm tắt hằng ngày chọn được giờ và phút, bấm **Lưu** mới áp dụng; **Gửi thử tóm tắt** để xem ngay.
 
 
+## Phong độ (giữ chuỗi)
+
+- Các việc lặp mãi, tách khỏi deadline: hằng ngày, chọn thứ, hoặc mỗi N ngày tính từ lần làm gần nhất. Tick mỗi lần làm để nối chuỗi.
+- Việc hằng ngày / theo thứ: bỏ một ngày là đếm lại. Việc mỗi N ngày: trễ 1 ngày vẫn giữ chuỗi. Ngày tạm dừng không tính. Tick bù được trong 7 ngày.
+- Nhắc đúng giờ đã chọn vào ngày tới hạn; tối (20:30) vẫn chưa tick thì nhắc thêm một lần. Thông báo có nút **Đã xong**.
+- Số trên menu là số việc hôm nay chưa tick.
+- Chuỗi tính ở `client/src/utils/habits.ts`. Quy tắc "hôm nay có phải làm không" có thêm một bản ở `Services/HabitCalendar.cs` để gửi lời nhắc; đổi thì đổi cả hai.
+
+
 ## Ghi chú theo môn
 
 - Mỗi tag là một môn (tên dài tối đa 100 ký tự), mỗi môn có nhiều note nhỏ. Note không thuộc môn nào nằm ở nhóm **Chung**.

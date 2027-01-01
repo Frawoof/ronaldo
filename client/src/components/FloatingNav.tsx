@@ -1,7 +1,7 @@
 import type { ComponentType, CSSProperties, SVGProps } from 'react'
 import type { DeadlineView } from '../types/deadline'
 import { viewLabels } from '../utils/viewLabels'
-import { ChartIcon, ExamIcon, ListIcon, NoteIcon, TodayIcon, TrashIcon, WeekIcon } from './icons'
+import { ChartIcon, ExamIcon, FlameIcon, ListIcon, NoteIcon, TodayIcon, TrashIcon, WeekIcon } from './icons'
 
 
 interface NavItem {
@@ -21,12 +21,13 @@ const navItems: NavItem[] = [
   { view: 'exams', icon: ExamIcon, color: '#f43f5e', activeTextColor: '#ffffff' },
   { view: 'today', icon: TodayIcon, color: '#f97316', activeTextColor: '#ffffff' },
   { view: 'week', icon: WeekIcon, color: '#0ea5e9', activeTextColor: '#ffffff' },
+  { view: 'habits', icon: FlameIcon, color: '#22c55e', activeTextColor: '#0b0f14' },
   { view: 'notes', icon: NoteIcon, color: '#14b8a6', activeTextColor: '#0b0f14' },
   { view: 'stats', icon: ChartIcon, color: '#8b5cf6', activeTextColor: '#ffffff' },
   { view: 'trash', icon: TrashIcon, color: '#64748b', activeTextColor: '#ffffff' },
 ]
 
-/** Điện thoại chỉ đủ chỗ cho 6 mục: Thùng rác chuyển vào menu ảnh đại diện (xem UserMenu) */
+/** Điện thoại chỉ đủ chỗ cho 7 mục: Thùng rác chuyển vào menu ảnh đại diện (xem UserMenu) */
 const phoneNavItems = navItems.filter((item) => item.view !== 'trash')
 
 /** Chiều cao mỗi nút trong menu dọc (px), dùng để tính vị trí ô sáng trượt theo */
@@ -119,11 +120,11 @@ function BottomNav({ currentView, onChangeView, counts }: FloatingNavProps) {
       className={`nav-in-bottom fixed inset-x-2 bottom-2 z-30 rounded-[28px] p-1.5 lg:hidden ${glassPanel}`}
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="relative grid grid-cols-6">
+      <div className="relative grid grid-cols-7">
         {activeIndex >= 0 && (
           <span
             aria-hidden="true"
-            className={`absolute inset-y-0 left-0 w-1/6 rounded-[22px] ${indicatorTransition}`}
+            className={`absolute inset-y-0 left-0 w-1/7 rounded-[22px] ${indicatorTransition}`}
             style={{ ...indicatorStyle(phoneNavItems[activeIndex]), transform: `translateX(${activeIndex * 100}%)` }}
           />
         )}

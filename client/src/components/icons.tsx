@@ -98,6 +98,12 @@ export const PaperclipIcon = (props: IconProps) => (
   </BaseIcon>
 )
 
+export const FlameIcon = (props: IconProps) => (
+  <BaseIcon {...props}>
+    <path d="M12 3c1 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2 .8-3.4 2-4.5.3 1.5 1 2.3 1.8 2.5C10 9 10.5 5.5 12 3z" />
+  </BaseIcon>
+)
+
 export const LinkIcon = (props: IconProps) => (
   <BaseIcon {...props}>
     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />

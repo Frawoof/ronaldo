@@ -9,4 +9,5 @@ export const viewLabels: Record<DeadlineView, string> = {
   trash: 'Thùng rác',
   stats: 'Thống kê',
   notes: 'Ghi chú',
+  habits: 'Phong độ',
 }

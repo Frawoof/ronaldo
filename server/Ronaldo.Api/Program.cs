@@ -73,6 +73,7 @@ app.MapDeadlineEndpoints().NotifyChanges("deadlines");
 app.MapTagEndpoints().NotifyChanges("tags");
 app.MapNoteEndpoints().NotifyChanges("notes");
 app.MapNoteFileEndpoints().NotifyChanges("notes");
+app.MapHabitEndpoints().NotifyChanges("habits");
 app.MapShareEndpoints().NotifyChanges("deadlines");
 app.MapSharedWithMeEndpoints();
 app.MapSettingsEndpoints();

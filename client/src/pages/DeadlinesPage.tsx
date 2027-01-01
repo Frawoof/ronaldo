@@ -9,6 +9,7 @@ import { ErrorBanner } from '../components/ErrorBanner'
 import { FloatingLogo } from '../components/FloatingLogo'
 import { FloatingMedia } from '../components/FloatingMedia'
 import { FloatingNav } from '../components/FloatingNav'
+import { HabitsView } from '../components/habits/HabitsView'
 import { NotesView } from '../components/notes/NotesView'
 import { TrashedNoteList } from '../components/notes/TrashedNoteList'
 import { OfflineBanner } from '../components/OfflineBanner'
@@ -25,6 +26,7 @@ import { useCustomMedia } from '../hooks/useCustomMedia'
 import { useDeadlines } from '../hooks/useDeadlines'
 import { useDrafts } from '../hooks/useDrafts'
 import { useElementHeight } from '../hooks/useElementHeight'
+import { useHabits } from '../hooks/useHabits'
 import { useNotes } from '../hooks/useNotes'
 import { useNow } from '../hooks/useNow'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -43,6 +45,7 @@ import { confirmDeleteTag } from '../utils/confirmDeleteTag'
 import { countPerTag, countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { sortOptions } from '../utils/deadlineOptions'
 import type { GradeDraft } from '../utils/gradeDraft'
+import { habitStatus, localDateText } from '../utils/habits'
 import { noteHeading, pinnedNotesOf } from '../utils/noteFilters'
 import { readSavedNoteSort } from '../utils/noteOptions'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
@@ -85,6 +88,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const deadlines = useDeadlines(onUnauthorized)
   const tagStore = useTags()
   const noteStore = useNotes(onUnauthorized)
+  const habitStore = useHabits(onUnauthorized)
   const gradeDrafts = useDrafts<GradeDraft>()
   const push = usePushNotifications()
   const settingsStore = useSettings()
@@ -138,6 +142,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
         void noteStore.loadTrash()
       }
     },
+    onHabitsChanged: () => void habitStore.reloadHabits(),
     onSharedChanged: () => void shared.reloadShared(),
   })
 
@@ -157,9 +162,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const isTrashView = currentView === 'trash'
   const isStatsView = currentView === 'stats'
   const isNotesView = currentView === 'notes'
+  const isHabitsView = currentView === 'habits'
 
-  // Thống kê và Ghi chú có giao diện riêng, các mục còn lại là danh sách deadline
-  const isDeadlineListView = !isStatsView && !isNotesView
+  // Thống kê, Ghi chú và Phong độ có giao diện riêng, các mục còn lại là danh sách deadline
+  const isDeadlineListView = !isStatsView && !isNotesView && !isHabitsView
 
   // Tag đang lọc bị xóa (ở thiết bị khác) thì bỏ lọc
   const activeTagId = tagStore.findTag(selectedTagId) ? selectedTagId : null
@@ -201,10 +207,18 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
   const trashedCount = deadlines.trashedDeadlines.length + noteStore.trashedNotes.length
 
+  const today = localDateText(now)
+
+  // Phong độ: số việc hôm nay phải làm mà chưa tick
+  const pendingHabitCount = habitStore.habits
+    .map((habit) => habitStatus(habit, today))
+    .filter((status) => status.isForToday && !status.isDoneToday).length
+
   // Số nhỏ trên từng mục menu
   const navCounts = {
     ...countPerView(ownAndSharedDeadlines, trashedCount, now),
     notes: noteStore.notes.length,
+    habits: pendingHabitCount,
   }
 
 
@@ -521,6 +535,21 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
           {noteStore.errorMessage && (
             <ErrorBanner message={noteStore.errorMessage} onDismiss={noteStore.clearError} />
+          )}
+
+          {habitStore.errorMessage && (
+            <ErrorBanner message={habitStore.errorMessage} onDismiss={habitStore.clearError} />
+          )}
+
+          {isHabitsView && (
+            <HabitsView
+              store={habitStore}
+              today={today}
+              onAllDone={() => {
+                playSiuuu()
+                setCelebrationId(Date.now())
+              }}
+            />
           )}
 
           {isStatsView && <StatsView deadlines={deadlines.activeDeadlines} now={now} />}

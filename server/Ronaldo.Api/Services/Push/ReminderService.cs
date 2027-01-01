@@ -9,6 +9,7 @@ namespace Ronaldo.Api.Services.Push;
 /// 1. Gửi lời nhắc theo các mốc của từng deadline (trước 1 ngày, trước 1 giờ...).
 /// 2. Gửi lại các deadline người dùng đã bấm "Nhắc lại sau".
 /// 3. Gửi tóm tắt buổi sáng.
+/// 4. Nhắc các việc trong mục Phong độ.
 /// </summary>
 public class ReminderService(
     IServiceScopeFactory scopeFactory,
@@ -66,6 +67,7 @@ public class ReminderService(
             await SendDueRemindersAsync(db, user, timeZone, now, cancellationToken);
             await SendSnoozedRemindersAsync(db, user, timeZone, now, cancellationToken);
             await SendDailyDigestAsync(db, user, timeZone, now, cancellationToken);
+            await SendHabitRemindersAsync(db, user, timeZone, now, cancellationToken);
         }
     }
 
@@ -169,6 +171,52 @@ public class ReminderService(
         await pushSender.SendToUserAsync(db, user.Id, message, cancellationToken);
 
         user.LastDigestDate = localToday;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+
+    // ---------- 4. Phong độ ----------
+
+    private async Task SendHabitRemindersAsync(
+        AppDbContext db, AppUser user, TimeZoneInfo timeZone, DateTime now, CancellationToken cancellationToken)
+    {
+        var localNow = TimeZoneInfo.ConvertTimeFromUtc(now, timeZone);
+        var today = DateOnly.FromDateTime(localNow);
+        var nowMinutes = localNow.Hour * 60 + localNow.Minute;
+
+        // Chưa tới giờ nhắc thì khỏi tải, vì vòng này chạy mỗi phút
+        var habits = await db.Habits
+            .IgnoreQueryFilters()
+            .Where(h => h.UserId == user.Id && h.ReminderMinutes != null && h.ReminderMinutes <= nowMinutes)
+            .Where(h => h.LastReminderDate != today || h.LastFollowUpDate != today)
+            .ToListAsync(cancellationToken);
+
+        foreach (var habit in habits)
+        {
+            var kind = HabitReminderPlanner.Decide(
+                habit.ReminderMinutes!.Value, nowMinutes, today, habit.LastReminderDate, habit.LastFollowUpDate);
+
+            if (kind == HabitReminderKind.None || !HabitCalendar.NeedsDoing(habit, today))
+            {
+                continue;
+            }
+
+            habit.LastReminderDate = today;
+
+            if (kind == HabitReminderKind.FollowUp)
+            {
+                habit.LastFollowUpDate = today;
+            }
+
+            var message = new PushMessage(
+                Title: $"{habit.Icon} {habit.Name}".Trim(),
+                Body: kind == HabitReminderKind.FollowUp ? "Hôm nay vẫn chưa tick, đừng để đứt chuỗi nhé." : "Tới giờ rồi, làm xong nhớ tick.",
+                Tag: $"habit-{habit.Id}",
+                HabitCheck: new HabitCheckTarget(habit.Id, today));
+
+            await pushSender.SendToUserAsync(db, user.Id, message, cancellationToken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
     }
 

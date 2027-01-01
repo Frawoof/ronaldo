@@ -59,7 +59,7 @@ export interface CompleteDeadlineResult {
 
 
 /** Các mục trên menu. */
-export type DeadlineView = 'all' | 'exams' | 'today' | 'week' | 'notes' | 'stats' | 'trash'
+export type DeadlineView = 'all' | 'exams' | 'today' | 'week' | 'habits' | 'notes' | 'stats' | 'trash'
 
 
 /** Cách sắp xếp danh sách */

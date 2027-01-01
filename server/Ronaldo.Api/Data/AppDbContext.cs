@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<NoteFile> NoteFiles => Set<NoteFile>();
 
+    public DbSet<Habit> Habits => Set<Habit>();
+
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
@@ -164,6 +166,45 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
                 .OnDelete(DeleteBehavior.Cascade);
 
             content.HasQueryFilter(c => c.File!.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<Habit>(habit =>
+        {
+            habit.Property(h => h.Name).HasMaxLength(100);
+            habit.Property(h => h.Icon).HasMaxLength(16);
+            habit.Property(h => h.Color).HasMaxLength(7);
+
+            habit.HasIndex(h => h.UserId);
+
+            habit.OwnsMany(h => h.Pauses, pauses =>
+            {
+                pauses.ToJson();
+            });
+
+            habit.HasMany(h => h.Checks)
+                .WithOne()
+                .HasForeignKey(check => check.HabitId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            habit.Navigation(h => h.Checks).AutoInclude();
+
+            habit.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(h => h.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines. Các lần tick không có DbSet riêng, chỉ đọc được qua việc của mình.
+            habit.HasQueryFilter(h => h.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<HabitCheck>(check =>
+        {
+            check.ToTable("HabitChecks");
+
+            // Mỗi ngày một lần tick, database tự chặn trùng
+            check.HasKey(c => new { c.HabitId, c.Date });
         });
 
 

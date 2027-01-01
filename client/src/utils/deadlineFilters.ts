@@ -41,9 +41,10 @@ export function filterDeadlines(
     case 'trash':
       return deadlines
 
-    // Hai mục này có giao diện riêng, không dùng danh sách deadline
+    // Các mục này có giao diện riêng, không dùng danh sách deadline
     case 'stats':
     case 'notes':
+    case 'habits':
       return []
   }
 }

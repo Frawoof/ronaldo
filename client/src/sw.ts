@@ -37,11 +37,15 @@ interface PushPayload {
   url?: string
   tag?: string | null
   deadlineId?: string | null
+
+  /** Việc trong mục Phong độ, tick cho đúng ngày được nhắc */
+  habitCheck?: { habitId: string; date: string } | null
 }
 
 interface NotificationData {
   url: string
   deadlineId: string | null
+  habitCheck: { habitId: string; date: string } | null
 }
 
 const snoozeMinutes = 60
@@ -54,6 +58,7 @@ self.addEventListener('push', (event) => {
   const data: NotificationData = {
     url: payload.url ?? '/',
     deadlineId: payload.deadlineId ?? null,
+    habitCheck: payload.habitCheck ?? null,
   }
 
   // Trình duyệt chưa có kiểu cho "actions" nên khai báo thêm
@@ -68,7 +73,9 @@ self.addEventListener('push', (event) => {
           { action: 'snooze', title: 'Nhắc lại sau 1 giờ' },
           { action: 'complete', title: 'Đã xong' },
         ]
-      : [],
+      : data.habitCheck
+        ? [{ action: 'check-habit', title: 'Đã xong' }]
+        : [],
   }
 
   event.waitUntil(
@@ -106,15 +113,22 @@ self.addEventListener('notificationclick', (event) => {
     return
   }
 
+  if (event.action === 'check-habit' && data.habitCheck) {
+    const { habitId, date } = data.habitCheck
+
+    event.waitUntil(callApi(`/api/habits/${habitId}/checks/${date}`, undefined, 'PUT'))
+    return
+  }
+
   // Bấm vào thân thông báo → mở app (hoặc chuyển sang tab đang mở)
   event.waitUntil(openApp(data.url))
 })
 
 
 /** Gọi API kèm cookie đăng nhập và header chống CSRF giống app. */
-async function callApi(path: string, body?: unknown): Promise<void> {
+async function callApi(path: string, body?: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<void> {
   await fetch(path, {
-    method: 'POST',
+    method,
     credentials: 'same-origin',
     headers: {
       'X-Requested-With': 'fetch',

@@ -179,6 +179,75 @@ namespace Ronaldo.Api.Data.Migrations
                     b.ToTable("DeadlineShares");
                 });
 
+            modelBuilder.Entity("Ronaldo.Api.Models.Habit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("IntervalDays")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("LastFollowUpDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastReminderDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ReminderMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Schedule")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<List<int>>("Weekdays")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Habits");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.HabitCheck", b =>
+                {
+                    b.Property<Guid>("HabitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.HasKey("HabitId", "Date");
+
+                    b.ToTable("HabitChecks", (string)null);
+                });
+
             modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -417,6 +486,49 @@ namespace Ronaldo.Api.Data.Migrations
                     b.Navigation("Deadline");
                 });
 
+            modelBuilder.Entity("Ronaldo.Api.Models.Habit", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Ronaldo.Api.Models.HabitPause", "Pauses", b1 =>
+                        {
+                            b1.Property<Guid>("HabitId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("From");
+
+                            b1.Property<DateOnly?>("ResumedOn");
+
+                            b1.HasKey("HabitId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Habits");
+
+                            b1
+                                .ToJson("Pauses")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("HabitId");
+                        });
+
+                    b.Navigation("Pauses");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.HabitCheck", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.Habit", null)
+                        .WithMany("Checks")
+                        .HasForeignKey("HabitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>
                 {
                     b.HasOne("Ronaldo.Api.Models.SubjectNote", null)
@@ -514,6 +626,11 @@ namespace Ronaldo.Api.Data.Migrations
                         });
 
                     b.Navigation("Grades");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.Habit", b =>
+                {
+                    b.Navigation("Checks");
                 });
 
             modelBuilder.Entity("Ronaldo.Api.Models.NoteFile", b =>
