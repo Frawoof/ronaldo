@@ -1,5 +1,5 @@
 /** Ra bản mới thì đổi số ở đây */
-const appVersion = 'V7.0.2'
+const appVersion = 'V7.0.3'
 
 
 /**
