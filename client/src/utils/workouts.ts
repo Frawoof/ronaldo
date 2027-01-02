@@ -150,6 +150,17 @@ export function findLastExercise(data: WorkoutData, name: string, beforeDate: st
 }
 
 
+/** Các bài lần trước tập thêm ở buổi này mà lần này chưa có trong danh sách. */
+export function findExtraExercises(data: WorkoutData, workoutId: string | null, currentNames: string[], beforeDate: string): string[] {
+  if (workoutId === null) return []
+
+  const lastSession = data.sessions.findLast((session) => session.date < beforeDate && session.workoutId === workoutId)
+  const current = new Set(currentNames.map(toKey))
+
+  return [...new Set(lastSession?.exercises.map((exercise) => exercise.name))].filter((name) => !current.has(toKey(name)))
+}
+
+
 /** Mức tạ nặng nhất từng nâng ở bài này trước ngày đã cho. */
 export function bestWeight(data: WorkoutData, name: string, beforeDate: string): number | null {
   const weights = data.sessions

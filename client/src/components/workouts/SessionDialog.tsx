@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { useAnimatedDialog } from '../../hooks/useAnimatedDialog'
 import type { SaveSessionInput, Workout, WorkoutData } from '../../types/workout'
 import { formatDate } from '../../utils/meters'
-import { bestWeight, describeSets, findLastExercise, parseDecimal } from '../../utils/workouts'
+import { bestWeight, describeSets, findExtraExercises, findLastExercise, parseDecimal } from '../../utils/workouts'
 import { ChipGroup } from '../ChipGroup'
-import { CloseIcon, PlusIcon } from '../icons'
+import { CheckIcon, CloseIcon, PlusIcon } from '../icons'
 
 
 interface SessionDialogProps {
@@ -21,12 +21,23 @@ interface SessionDialogProps {
 }
 
 
+type SetField = 'weight' | 'reps'
+
+type SetDraft = Record<SetField, string>
+
+/** Hiệp vừa gõ và các ô đã gõ trong hiệp đó: để gợi ý điền giống vậy cho các hiệp sau */
+interface EditedSet {
+  exerciseIndex: number
+  setIndex: number
+  fields: SetField[]
+}
+
 /** Bản đang gõ: số để dạng chữ, lúc lưu mới đổi */
 interface SessionDraft {
   workoutId: string | null
   workoutName: string
   note: string
-  exercises: { name: string; sets: { weight: string; reps: string }[] }[]
+  exercises: { name: string; sets: SetDraft[] }[]
 }
 
 /** Tên sửa được tại chỗ: nhìn như chữ thường, bấm vào mới thấy khung */
@@ -46,6 +57,7 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
 
   const [draft, setDraft] = useState<SessionDraft>(() => readDraft(date) ?? buildDraft(data, date, suggestedWorkout))
   const [newName, setNewName] = useState('')
+  const [editedSet, setEditedSet] = useState<EditedSet | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -57,7 +69,7 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
   }
 
 
-  const updateSets = (exerciseIndex: number, change: (sets: { weight: string; reps: string }[]) => { weight: string; reps: string }[]) => {
+  const updateSets = (exerciseIndex: number, change: (sets: SetDraft[]) => SetDraft[]) => {
     update({
       exercises: draft.exercises.map((exercise, index) =>
         index === exerciseIndex ? { ...exercise, sets: change(exercise.sets) } : exercise,
@@ -66,14 +78,60 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
   }
 
 
-  const addExercise = () => {
-    const name = newName.trim()
+  const editSet = (exerciseIndex: number, setIndex: number, field: SetField, value: string) => {
+    updateSets(exerciseIndex, (sets) => sets.map((set, index) => (index === setIndex ? { ...set, [field]: value } : set)))
 
+    setEditedSet((current) => {
+      const isSameSet = current?.exerciseIndex === exerciseIndex && current.setIndex === setIndex
+      const fields = isSameSet ? current.fields : []
+
+      return { exerciseIndex, setIndex, fields: fields.includes(field) ? fields : [...fields, field] }
+    })
+  }
+
+
+  /** Điền ô này của hiệp vừa gõ xuống mọi hiệp sau; ô còn lại giữ nguyên. */
+  const copyToNextSets = (exerciseIndex: number, setIndex: number, field: SetField) => {
+    updateSets(exerciseIndex, (sets) =>
+      sets.map((set, index) => (index > setIndex ? { ...set, [field]: sets[setIndex][field] } : set)),
+    )
+  }
+
+
+  /** Các ô vừa gõ mà hiệp sau còn khác: mới cần nút điền */
+  const fieldsToCopy = (exerciseIndex: number, setIndex: number): SetField[] => {
+    if (editedSet?.exerciseIndex !== exerciseIndex || editedSet.setIndex !== setIndex) return []
+
+    const { sets } = draft.exercises[exerciseIndex]
+
+    return (['weight', 'reps'] as const).filter((field) => {
+      const value = sets[setIndex][field]
+
+      return (
+        editedSet.fields.includes(field) &&
+        typeof parseDecimal(value) === 'number' &&
+        sets.slice(setIndex + 1).some((set) => set[field] !== value)
+      )
+    })
+  }
+
+
+  const addExercise = (name: string) => {
     if (!name) return
 
     update({ exercises: [...draft.exercises, { name, sets: prefillSets(data, name, date, 3) }] })
+  }
+
+
+  const addTypedExercise = () => {
+    addExercise(newName.trim())
     setNewName('')
   }
+
+
+  const extraNames = savedSession
+    ? []
+    : findExtraExercises(data, draft.workoutId, draft.exercises.map((exercise) => exercise.name), date)
 
 
   const clearDraftAndClose = () => {
@@ -169,7 +227,10 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
               ariaLabel="Buổi tập"
               options={data.workouts.map((workout) => ({ value: workout.id, label: workout.name }))}
               isSelected={(id) => id === draft.workoutId}
-              onToggle={(id) => update(buildDraft(data, date, data.workouts.find((workout) => workout.id === id) ?? null))}
+              onToggle={(id) => {
+                setEditedSet(null)
+                update(buildDraft(data, date, data.workouts.find((workout) => workout.id === id) ?? null))
+              }}
             />
           )}
 
@@ -203,7 +264,10 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
 
                   <button
                     type="button"
-                    onClick={() => update({ exercises: draft.exercises.filter((_, index) => index !== exerciseIndex) })}
+                    onClick={() => {
+                      setEditedSet(null)
+                      update({ exercises: draft.exercises.filter((_, index) => index !== exerciseIndex) })
+                    }}
                     aria-label={`Bỏ bài ${exercise.name}`}
                     className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-red-500/15 hover:text-red-500"
                   >
@@ -212,41 +276,63 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
                 </div>
 
                 {exercise.sets.map((set, setIndex) => (
-                  <div key={setIndex} className="card-enter grid grid-cols-[auto_1fr_auto_1fr_auto_2.25rem] items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                    <span className="whitespace-nowrap tabular-nums">Hiệp {setIndex + 1}</span>
+                  <Fragment key={setIndex}>
+                    <div className="card-enter grid grid-cols-[auto_1fr_auto_1fr_auto_2.25rem] items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                      <span className="whitespace-nowrap tabular-nums">Hiệp {setIndex + 1}</span>
 
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={set.weight}
-                      onChange={(event) => updateSets(exerciseIndex, (sets) => sets.map((item, index) => (index === setIndex ? { ...item, weight: event.target.value } : item)))}
-                      aria-label={`${exercise.name}, hiệp ${setIndex + 1}, mức tạ`}
-                      placeholder="–"
-                      maxLength={7}
-                      className={`${numberClass} text-slate-900 dark:text-slate-100`}
-                    />
-                    kg ×
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={set.reps}
-                      onChange={(event) => updateSets(exerciseIndex, (sets) => sets.map((item, index) => (index === setIndex ? { ...item, reps: event.target.value } : item)))}
-                      aria-label={`${exercise.name}, hiệp ${setIndex + 1}, số lần`}
-                      placeholder="–"
-                      maxLength={4}
-                      className={`${numberClass} text-slate-900 dark:text-slate-100`}
-                    />
-                    lần
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={set.weight}
+                        onChange={(event) => editSet(exerciseIndex, setIndex, 'weight', event.target.value)}
+                        aria-label={`${exercise.name}, hiệp ${setIndex + 1}, mức tạ`}
+                        placeholder="–"
+                        maxLength={7}
+                        className={`${numberClass} text-slate-900 dark:text-slate-100`}
+                      />
+                      kg ×
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={set.reps}
+                        onChange={(event) => editSet(exerciseIndex, setIndex, 'reps', event.target.value)}
+                        aria-label={`${exercise.name}, hiệp ${setIndex + 1}, số lần`}
+                        placeholder="–"
+                        maxLength={4}
+                        className={`${numberClass} text-slate-900 dark:text-slate-100`}
+                      />
+                      lần
 
-                    <button
-                      type="button"
-                      onClick={() => updateSets(exerciseIndex, (sets) => sets.filter((_, index) => index !== setIndex))}
-                      aria-label={`Bỏ hiệp ${setIndex + 1} của ${exercise.name}`}
-                      className="grid size-9 place-items-center rounded-lg text-slate-400 hover:bg-red-500/15 hover:text-red-500"
-                    >
-                      <CloseIcon width={14} height={14} />
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditedSet(null)
+                          updateSets(exerciseIndex, (sets) => sets.filter((_, index) => index !== setIndex))
+                        }}
+                        aria-label={`Bỏ hiệp ${setIndex + 1} của ${exercise.name}`}
+                        className="grid size-9 place-items-center rounded-lg text-slate-400 hover:bg-red-500/15 hover:text-red-500"
+                      >
+                        <CloseIcon width={14} height={14} />
+                      </button>
+                    </div>
+
+                    {fieldsToCopy(exerciseIndex, setIndex).length > 0 && (
+                      <div className="card-enter flex flex-wrap justify-center gap-2">
+                        {fieldsToCopy(exerciseIndex, setIndex).map((field) => (
+                          <button
+                            key={field}
+                            type="button"
+                            onClick={() => copyToNextSets(exerciseIndex, setIndex, field)}
+                            aria-label={`${describeField(field, set[field])} cho các hiệp sau`}
+                            className="flex h-9 items-center gap-1.5 rounded-full border border-gold/60 bg-gold/10 px-3 text-sm font-medium text-gold-dark hover:bg-gold/25 dark:text-gold"
+                          >
+                            <CheckIcon width={14} height={14} strokeWidth={3} />
+                            {describeField(field, set[field])} <span className="hidden sm:inline">cho các</span> hiệp sau
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </Fragment>
                 ))}
 
                 <button
@@ -262,6 +348,24 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
           })}
 
 
+          {extraNames.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-slate-500 dark:text-slate-400">Lần trước có tập thêm:</span>
+              {extraNames.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => addExercise(name)}
+                  aria-label={`Thêm lại bài ${name}`}
+                  className="flex min-h-9 items-center gap-1 rounded-full border border-slate-300 px-3 text-left text-sm font-medium hover:border-gold dark:border-night-700"
+                >
+                  <PlusIcon width={14} height={14} className="shrink-0" />
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="flex gap-2">
             <input
               type="text"
@@ -270,7 +374,7 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault()
-                  addExercise()
+                  addTypedExercise()
                 }
               }}
               placeholder="Thêm bài khác"
@@ -278,7 +382,7 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
               maxLength={60}
               className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-gold dark:border-night-700 dark:bg-night-950"
             />
-            <button type="button" onClick={addExercise} className="h-11 rounded-lg border border-slate-300 px-4 font-medium hover:border-gold dark:border-night-700">
+            <button type="button" onClick={addTypedExercise} className="h-11 rounded-lg border border-slate-300 px-4 font-medium hover:border-gold dark:border-night-700">
               Thêm
             </button>
           </div>
@@ -288,9 +392,10 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
             onChange={(event) => update({ note: event.target.value })}
             placeholder="Ghi chú: cảm giác, chỗ đau, lần sau tăng tạ..."
             aria-label="Ghi chú buổi tập"
-            rows={2}
+            rows={3}
             maxLength={1000}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-gold dark:border-night-700 dark:bg-night-950"
+            // shrink-0: danh sách dài thì cuộn, không ép dẹp ô này
+            className="shrink-0 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-gold dark:border-night-700 dark:bg-night-950"
           />
 
           {errorMessage && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{errorMessage}</p>}
@@ -311,6 +416,11 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
       </form>
     </dialog>
   )
+}
+
+
+function describeField(field: SetField, value: string): string {
+  return field === 'weight' ? `${value.trim()}kg` : `${value.trim()} lần`
 }
 
 
@@ -342,10 +452,11 @@ function buildDraft(data: WorkoutData, date: string, workout: Workout | null): S
 
 
 /** Điền sẵn như lần tập trước; chưa tập bao giờ thì chỉ điền số lần dự định ("8-12" lấy 8). */
-function prefillSets(data: WorkoutData, name: string, date: string, count: number, reps = ''): { weight: string; reps: string }[] {
+function prefillSets(data: WorkoutData, name: string, date: string, count: number, reps = ''): SetDraft[] {
   const lastSets = findLastExercise(data, name, date)?.sets
 
-  return Array.from({ length: count }, (_, index) => {
+  // Lần trước tập nhiều hiệp hơn lịch thì điền đủ số hiệp đó
+  return Array.from({ length: Math.max(count, lastSets?.length ?? 0) }, (_, index) => {
     const last = lastSets?.[Math.min(index, lastSets.length - 1)]
 
     return last

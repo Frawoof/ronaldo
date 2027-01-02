@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkoutData, WorkoutPhase, WorkoutSession } from '../types/workout'
 import { toDayNumber } from './habits'
-import { bestWeight, describeSets, findLastExercise, findNewRecords, parseDecimal, planDays, workoutStreaks } from './workouts'
+import { bestWeight, describeSets, findExtraExercises, findLastExercise, findNewRecords, parseDecimal, planDays, workoutStreaks } from './workouts'
 
 
 const on = (day: number) => `2027-01-${String(day).padStart(2, '0')}`
@@ -73,6 +73,12 @@ describe('mức tạ', () => {
     expect(bestWeight(history, 'Bench', on(5))).toBe(45)
     expect(findNewRecords(history, [{ name: 'Bench', sets: [{ weight: 47.5, reps: 5 }] }], on(5))).toEqual(['Bench'])
     expect(findNewRecords(history, [{ name: 'Bench', sets: [{ weight: 45, reps: 5 }] }, { name: 'Mới', sets: [{ weight: 99, reps: 1 }] }], on(5))).toEqual([])
+  })
+
+  it('bài tập thêm ở lần trước của đúng buổi đó', () => {
+    expect(findExtraExercises(history, 'a', ['Squat'], on(5))).toEqual(['Bench'])
+    expect(findExtraExercises(history, 'a', ['bench '], on(5))).toEqual([])
+    expect(findExtraExercises(history, 'a', [], on(1))).toEqual([])
   })
 
   it('đọc số và viết gọn', () => {
