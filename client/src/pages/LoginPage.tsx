@@ -1,4 +1,5 @@
 import { loginUrl } from '../api/authApi'
+import { AppFooter } from '../components/AppFooter'
 import { isInAppBrowser } from '../utils/inAppBrowser'
 
 
@@ -6,34 +7,38 @@ export function LoginPage() {
   const isBlockedBrowser = isInAppBrowser()
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
-      <img src="/favicon.svg" alt="" className="mb-6 size-24" />
+    <div className="flex min-h-dvh flex-col">
+      <main className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+        <img src="/favicon.svg" alt="" className="mb-6 size-24" />
 
-      <h1 className="text-3xl font-bold">Ronaldo</h1>
-      <p className="mt-2 max-w-sm text-slate-500 dark:text-slate-400">
-        Theo dõi deadline, không bao giờ trễ hạn.
-      </p>
+        <h1 className="text-3xl font-bold">Ronaldo</h1>
+        <p className="mt-2 max-w-sm text-slate-500 dark:text-slate-400">
+          Theo dõi deadline, không bao giờ trễ hạn.
+        </p>
 
 
-      {isBlockedBrowser ? (
-        // Google chặn đăng nhập trong trình duyệt của Zalo/Messenger → hướng dẫn mở ngoài
-        <div className="mt-8 max-w-sm rounded-xl border border-gold/50 bg-gold/10 p-4 text-left">
-          <p className="font-semibold">Mở bằng Chrome hoặc Safari để đăng nhập</p>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Google không cho đăng nhập trong trình duyệt của Zalo, Messenger hay Facebook. Bấm vào dấu ⋯ ở góc
-            màn hình rồi chọn "Mở bằng trình duyệt".
-          </p>
-        </div>
-      ) : (
-        <a
-          href={loginUrl}
-          className="mt-8 flex h-12 items-center gap-3 rounded-full bg-white px-6 font-semibold text-slate-800 shadow ring-1 ring-slate-200 hover:bg-slate-50"
-        >
-          <GoogleLogo />
-          Đăng nhập bằng Google
-        </a>
-      )}
-    </main>
+        {isBlockedBrowser ? (
+          // Google chặn đăng nhập trong trình duyệt của Zalo/Messenger → hướng dẫn mở ngoài
+          <div className="mt-8 max-w-sm rounded-xl border border-gold/50 bg-gold/10 p-4 text-left">
+            <p className="font-semibold">Mở bằng Chrome hoặc Safari để đăng nhập</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              Google không cho đăng nhập trong trình duyệt của Zalo, Messenger hay Facebook. Bấm vào dấu ⋯ ở góc
+              màn hình rồi chọn "Mở bằng trình duyệt".
+            </p>
+          </div>
+        ) : (
+          <a
+            href={loginUrl}
+            className="mt-8 flex h-12 items-center gap-3 rounded-full bg-white px-6 font-semibold text-slate-800 shadow ring-1 ring-slate-200 hover:bg-slate-50"
+          >
+            <GoogleLogo />
+            Đăng nhập bằng Google
+          </a>
+        )}
+      </main>
+
+      <AppFooter />
+    </div>
   )
 }
 

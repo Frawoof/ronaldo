@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AppFooter } from '../components/AppFooter'
 import { AppHeader } from '../components/AppHeader'
 import { DeadlineDetailDialog, type DetailAction } from '../components/DeadlineDetailDialog'
 import { DeadlineFormDialog } from '../components/DeadlineFormDialog'
@@ -525,7 +526,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   // ---------- Giao diện ----------
 
   return (
-    <div className="min-h-dvh">
+    <div className="flex min-h-dvh flex-col">
       {/* Điện thoại: logo nổi ở góc. Máy tính: logo nằm trong thanh trên cùng */}
       <FloatingLogo variant="floating" onClick={() => setCurrentView('all')} />
 
@@ -547,8 +548,8 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
 
       {/* Màn hình hẹp không đủ chỗ căn giữa thì cột nội dung nhích sang phải, không đè lên menu dọc.
           Đổi kích thước cột thì sửa cả utils/layout.ts (video góc màn hình dựa vào đó để tránh cột) */}
-      <div className="mx-auto max-w-3xl lg:ml-[max(10rem,calc(50%_-_24rem))]">
-        <main className="px-4 pb-40 pt-2 lg:px-6 lg:pb-16">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col lg:ml-[max(10rem,calc(50%_-_24rem))]">
+        <main className="flex-1 px-4 pb-16 pt-2 lg:px-6 lg:pb-10">
           {!isOnline && <OfflineBanner />}
 
           {deadlines.errorMessage && (
@@ -653,6 +654,8 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
             </section>
           )}
         </main>
+
+        <AppFooter hasBottomNav />
       </div>
 
 
