@@ -75,6 +75,7 @@ app.MapNoteEndpoints().NotifyChanges("notes");
 app.MapNoteFileEndpoints().NotifyChanges("notes");
 app.MapHabitEndpoints().NotifyChanges("habits");
 app.MapMeterEndpoints().NotifyChanges("habits");
+app.MapWorkoutEndpoints().NotifyChanges("workouts");
 app.MapShareEndpoints().NotifyChanges("deadlines");
 app.MapSharedWithMeEndpoints();
 app.MapSettingsEndpoints();

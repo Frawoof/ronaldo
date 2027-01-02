@@ -476,6 +476,79 @@ namespace Ronaldo.Api.Data.Migrations
                     b.ToTable("Tags");
                 });
 
+            modelBuilder.Entity("Ronaldo.Api.Models.Workout", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Workouts");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.WorkoutPlan", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("LastFollowUpDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastReminderDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("ReminderMinutes")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<DateOnly>>("SkippedDates")
+                        .IsRequired()
+                        .HasColumnType("date[]");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("WorkoutPlans");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.WorkoutSession", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("WorkoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WorkoutName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("UserId", "Date");
+
+                    b.ToTable("WorkoutSessions");
+                });
+
             modelBuilder.Entity("Ronaldo.Api.Models.Deadline", b =>
                 {
                     b.HasOne("Ronaldo.Api.Models.Tag", null)
@@ -714,6 +787,172 @@ namespace Ronaldo.Api.Data.Migrations
                         });
 
                     b.Navigation("Grades");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.Workout", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Ronaldo.Api.Models.WorkoutExercise", "Exercises", b1 =>
+                        {
+                            b1.Property<Guid>("WorkoutId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<string>("Reps")
+                                .IsRequired();
+
+                            b1.Property<int>("Sets");
+
+                            b1.HasKey("WorkoutId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Workouts");
+
+                            b1
+                                .ToJson("Exercises")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("WorkoutId");
+                        });
+
+                    b.Navigation("Exercises");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.WorkoutPlan", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("Ronaldo.Api.Models.WorkoutPlan", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Ronaldo.Api.Models.WorkoutPhase", "Phases", b1 =>
+                        {
+                            b1.Property<Guid>("WorkoutPlanUserId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("CycleStart");
+
+                            b1.Property<DateOnly>("From");
+
+                            b1.Property<bool>("IsShift");
+
+                            b1.Property<int>("RestDays");
+
+                            b1.Property<int>("TrainDays");
+
+                            b1.PrimitiveCollection<string>("Weekdays")
+                                .IsRequired();
+
+                            b1.HasKey("WorkoutPlanUserId", "__synthesizedOrdinal");
+
+                            b1.ToTable("WorkoutPlans");
+
+                            b1
+                                .ToJson("Phases")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("WorkoutPlanUserId");
+                        });
+
+                    b.OwnsMany("Ronaldo.Api.Models.HabitPause", "Pauses", b1 =>
+                        {
+                            b1.Property<Guid>("WorkoutPlanUserId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("From");
+
+                            b1.Property<DateOnly?>("ResumedOn");
+
+                            b1.HasKey("WorkoutPlanUserId", "__synthesizedOrdinal");
+
+                            b1.ToTable("WorkoutPlans");
+
+                            b1
+                                .ToJson("Pauses")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("WorkoutPlanUserId");
+                        });
+
+                    b.Navigation("Pauses");
+
+                    b.Navigation("Phases");
+                });
+
+            modelBuilder.Entity("Ronaldo.Api.Models.WorkoutSession", b =>
+                {
+                    b.HasOne("Ronaldo.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Ronaldo.Api.Models.SessionExercise", "Exercises", b1 =>
+                        {
+                            b1.Property<Guid>("WorkoutSessionUserId");
+
+                            b1.Property<DateOnly>("WorkoutSessionDate");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.HasKey("WorkoutSessionUserId", "WorkoutSessionDate", "__synthesizedOrdinal");
+
+                            b1.ToTable("WorkoutSessions");
+
+                            b1
+                                .ToJson("Exercises")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("WorkoutSessionUserId", "WorkoutSessionDate");
+
+                            b1.OwnsMany("Ronaldo.Api.Models.SessionSet", "Sets", b2 =>
+                                {
+                                    b2.Property<Guid>("SessionExerciseWorkoutSessionUserId");
+
+                                    b2.Property<DateOnly>("SessionExerciseWorkoutSessionDate");
+
+                                    b2.Property<int>("SessionExercise__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<int?>("Reps");
+
+                                    b2.Property<decimal?>("Weight");
+
+                                    b2.HasKey("SessionExerciseWorkoutSessionUserId", "SessionExerciseWorkoutSessionDate", "SessionExercise__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("WorkoutSessions");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("SessionExerciseWorkoutSessionUserId", "SessionExerciseWorkoutSessionDate", "SessionExercise__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Sets");
+                        });
+
+                    b.Navigation("Exercises");
                 });
 
             modelBuilder.Entity("Ronaldo.Api.Models.Habit", b =>

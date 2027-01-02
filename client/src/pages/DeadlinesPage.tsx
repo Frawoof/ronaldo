@@ -9,9 +9,11 @@ import { ErrorBanner } from '../components/ErrorBanner'
 import { FloatingLogo } from '../components/FloatingLogo'
 import { FloatingMedia } from '../components/FloatingMedia'
 import { FloatingNav } from '../components/FloatingNav'
+import { FormTabs } from '../components/habits/FormTabs'
 import { HabitsView } from '../components/habits/HabitsView'
 import { NotesView } from '../components/notes/NotesView'
 import { TrashedNoteList } from '../components/notes/TrashedNoteList'
+import { WorkoutView } from '../components/workouts/WorkoutView'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { QuickAddBar } from '../components/QuickAddBar'
 import { SettingsDialog } from '../components/SettingsDialog'
@@ -36,6 +38,7 @@ import { useRealtimeSync } from '../hooks/useRealtimeSync'
 import { useSettings } from '../hooks/useSettings'
 import { useSharedDeadlines } from '../hooks/useSharedDeadlines'
 import { useTags } from '../hooks/useTags'
+import { useWorkouts } from '../hooks/useWorkouts'
 import type { Theme } from '../hooks/useTheme'
 import type { Deadline, DeadlineView, SaveDeadlineInput, SortMode } from '../types/deadline'
 import type { SubjectNote } from '../types/note'
@@ -45,13 +48,14 @@ import { confirmDeleteTag } from '../utils/confirmDeleteTag'
 import { countPerTag, countPerView, filterDeadlines } from '../utils/deadlineFilters'
 import { sortOptions } from '../utils/deadlineOptions'
 import type { GradeDraft } from '../utils/gradeDraft'
-import { habitStatus, isDayHabit, localDateText } from '../utils/habits'
+import { habitStatus, isDayHabit, localDateText, toDayNumber } from '../utils/habits'
 import { meterTaskStatus } from '../utils/meters'
 import { noteHeading, pinnedNotesOf } from '../utils/noteFilters'
 import { readSavedNoteSort } from '../utils/noteOptions'
 import { buildDraftFromShare, clearPendingShare, readPendingShare } from '../utils/shareTarget'
 import { playSiuuu, setCustomSoundUrl } from '../utils/siuuuSound'
 import { viewLabels } from '../utils/viewLabels'
+import { planDays } from '../utils/workouts'
 
 
 interface DeadlinesPageProps {
@@ -90,6 +94,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
   const tagStore = useTags()
   const noteStore = useNotes(onUnauthorized)
   const habitStore = useHabits(onUnauthorized)
+  const workoutStore = useWorkouts(onUnauthorized)
   const gradeDrafts = useDrafts<GradeDraft>()
   const push = usePushNotifications()
   const settingsStore = useSettings()
@@ -144,6 +149,7 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
       }
     },
     onHabitsChanged: () => void habitStore.reloadHabits(),
+    onWorkoutsChanged: () => void workoutStore.reloadWorkouts(),
     onSharedChanged: () => void shared.reloadShared(),
   })
 
@@ -222,11 +228,19 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
     return meter && meterTaskStatus(habit, meter, today).state !== 'ok'
   }).length
 
+  const hasPendingWorkout = planDays(workoutStore.data, today, toDayNumber(today), 1)[0].kind === 'train'
+
+  /** Xong hết việc hôm nay, hoặc xong buổi tập */
+  const celebrate = () => {
+    playSiuuu()
+    setCelebrationId(Date.now())
+  }
+
   // Số nhỏ trên từng mục menu
   const navCounts = {
     ...countPerView(ownAndSharedDeadlines, trashedCount, now),
     notes: noteStore.notes.length,
-    habits: pendingDayCount + dueMeterCount,
+    habits: pendingDayCount + dueMeterCount + (hasPendingWorkout ? 1 : 0),
   }
 
 
@@ -550,13 +564,10 @@ export function DeadlinesPage({ user, theme, onToggleTheme, onSignOut, onUnautho
           )}
 
           {isHabitsView && (
-            <HabitsView
-              store={habitStore}
-              today={today}
-              onAllDone={() => {
-                playSiuuu()
-                setCelebrationId(Date.now())
-              }}
+            <FormTabs
+              hasPendingWorkout={hasPendingWorkout}
+              habits={<HabitsView store={habitStore} today={today} onAllDone={celebrate} />}
+              workouts={<WorkoutView store={workoutStore} today={today} onWorkoutDone={celebrate} />}
             />
           )}
 

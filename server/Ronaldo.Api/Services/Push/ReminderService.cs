@@ -9,7 +9,7 @@ namespace Ronaldo.Api.Services.Push;
 /// 1. Gửi lời nhắc theo các mốc của từng deadline (trước 1 ngày, trước 1 giờ...).
 /// 2. Gửi lại các deadline người dùng đã bấm "Nhắc lại sau".
 /// 3. Gửi tóm tắt buổi sáng.
-/// 4. Nhắc các việc trong mục Phong độ, và nhắc cập nhật số km.
+/// 4. Nhắc các việc trong mục Phong độ, nhắc cập nhật số km, và nhắc ngày tập.
 /// </summary>
 public class ReminderService(
     IServiceScopeFactory scopeFactory,
@@ -69,6 +69,7 @@ public class ReminderService(
             await SendDailyDigestAsync(db, user, timeZone, now, cancellationToken);
             await SendHabitRemindersAsync(db, user, timeZone, now, cancellationToken);
             await SendMeterRemindersAsync(db, user, timeZone, now, cancellationToken);
+            await SendWorkoutReminderAsync(db, user, timeZone, now, cancellationToken);
         }
     }
 
@@ -276,6 +277,58 @@ public class ReminderService(
                     Tag: $"meter-{meter.Id}"), cancellationToken);
             }
         }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+
+    /// <summary>Ngày tập mà chưa ghi buổi tập: nhắc đúng giờ, tối nhắc thêm một lần.</summary>
+    private async Task SendWorkoutReminderAsync(
+        AppDbContext db, AppUser user, TimeZoneInfo timeZone, DateTime now, CancellationToken cancellationToken)
+    {
+        var localNow = TimeZoneInfo.ConvertTimeFromUtc(now, timeZone);
+        var today = DateOnly.FromDateTime(localNow);
+        var nowMinutes = localNow.Hour * 60 + localNow.Minute;
+
+        var plan = await db.WorkoutPlans
+            .IgnoreQueryFilters()
+            .Where(p => p.UserId == user.Id && p.ReminderMinutes != null && p.ReminderMinutes <= nowMinutes)
+            .Where(p => p.LastReminderDate != today || p.LastFollowUpDate != today)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (plan is null || !WorkoutCalendar.IsTrainingDay(plan, today)) return;
+
+        var kind = HabitReminderPlanner.Decide(
+            plan.ReminderMinutes!.Value, nowMinutes, today, plan.LastReminderDate, plan.LastFollowUpDate);
+
+        if (kind == HabitReminderKind.None) return;
+
+        var lastSession = await db.WorkoutSessions
+            .IgnoreQueryFilters()
+            .Where(s => s.UserId == user.Id && s.Date <= today)
+            .OrderByDescending(s => s.Date)
+            .Select(s => new { s.Date, s.WorkoutId })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (lastSession?.Date == today) return;
+
+        var workouts = await db.Workouts
+            .IgnoreQueryFilters()
+            .Where(w => w.UserId == user.Id)
+            .OrderBy(w => w.SortOrder)
+            .ToListAsync(cancellationToken);
+
+        plan.LastReminderDate = today;
+
+        if (kind == HabitReminderKind.FollowUp)
+        {
+            plan.LastFollowUpDate = today;
+        }
+
+        await pushSender.SendToUserAsync(db, user.Id, new PushMessage(
+            Title: $"🏋️ Hôm nay tập: {WorkoutCalendar.NextWorkout(workouts, lastSession?.WorkoutId)?.Name}",
+            Body: kind == HabitReminderKind.FollowUp ? "Chưa thấy ghi buổi tập. Bận thì bấm \"Nghỉ hôm nay\" để giữ chuỗi." : "Tới giờ tập rồi.",
+            Tag: "workout"), cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
     }

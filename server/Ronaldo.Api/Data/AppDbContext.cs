@@ -22,6 +22,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<Meter> Meters => Set<Meter>();
 
+    public DbSet<WorkoutPlan> WorkoutPlans => Set<WorkoutPlan>();
+
+    public DbSet<Workout> Workouts => Set<Workout>();
+
+    public DbSet<WorkoutSession> WorkoutSessions => Set<WorkoutSession>();
+
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
@@ -234,6 +240,65 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
             // Mỗi ngày một lần tick, database tự chặn trùng
             check.HasKey(c => new { c.HabitId, c.Date });
+        });
+
+
+        modelBuilder.Entity<WorkoutPlan>(plan =>
+        {
+            // Mỗi người đúng một lịch tập
+            plan.HasKey(p => p.UserId);
+
+            plan.OwnsMany(p => p.Phases, phases => phases.ToJson());
+            plan.OwnsMany(p => p.Pauses, pauses => pauses.ToJson());
+
+            plan.HasOne<AppUser>()
+                .WithOne()
+                .HasForeignKey<WorkoutPlan>(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            plan.HasQueryFilter(p => p.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<Workout>(workout =>
+        {
+            workout.Property(w => w.Name).HasMaxLength(60);
+            workout.HasIndex(w => w.UserId);
+
+            workout.OwnsMany(w => w.Exercises, exercises => exercises.ToJson());
+
+            workout.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(w => w.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            workout.HasQueryFilter(w => w.UserId == currentUserId);
+        });
+
+
+        modelBuilder.Entity<WorkoutSession>(session =>
+        {
+            // Mỗi ngày một buổi
+            session.HasKey(s => new { s.UserId, s.Date });
+
+            session.Property(s => s.WorkoutName).HasMaxLength(60);
+            session.Property(s => s.Note).HasMaxLength(1000);
+
+            session.OwnsMany(s => s.Exercises, exercises =>
+            {
+                exercises.ToJson();
+                exercises.OwnsMany(e => e.Sets);
+            });
+
+            session.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CHỐT BẢO MẬT: giống Deadlines
+            session.HasQueryFilter(s => s.UserId == currentUserId);
         });
 
 

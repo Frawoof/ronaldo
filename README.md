@@ -220,7 +220,8 @@ Cài đặt → Ứng dụng → Chrome → Thông báo → mục của trang we
 - Việc hằng ngày / theo thứ: bỏ một ngày là đếm lại. Việc mỗi N ngày: trễ 1 ngày vẫn giữ chuỗi. Ngày tạm dừng không tính. Tick bù được trong 7 ngày.
 - Việc theo số (thay dầu mỗi 2000 km): nhiều việc dùng chung một đồng hồ (`Meters`), nhập số km một lần là mọi việc của xe cập nhật. App đoán ngày tới mốc theo tốc độ đi; tới mốc thì nhắc 3 ngày một lần, 14 ngày chưa ghi số thì nhắc cập nhật. Tính ở `client/src/utils/meters.ts` và `Services/MeterCalculator.cs`.
 - Nhắc đúng giờ đã chọn vào ngày tới hạn; tối (20:30) vẫn chưa tick thì nhắc thêm một lần. Thông báo có nút **Đã xong**.
-- Số trên menu là số việc hôm nay chưa tick.
+- Số trên menu là số việc hôm nay chưa tick, cộng buổi tập hôm nay nếu chưa ghi.
+- Tab **Thể dục**: tập mấy nghỉ mấy (hoặc theo thứ), các buổi xoay vòng, mỗi bài ghi mức tạ từng hiệp và điền sẵn theo lần trước. Ngày nghỉ theo lịch cũng cộng chuỗi; xin nghỉ thì giữ chuỗi và cả chu kỳ lùi một ngày. Đổi lịch thì thêm một `WorkoutPhase` mới chứ không sửa lịch cũ, nên ngày đã qua không bị tính lại. Tính ở `client/src/utils/workouts.ts` và `Services/WorkoutCalendar.cs`.
 - Chuỗi tính ở `client/src/utils/habits.ts`. Quy tắc "hôm nay có phải làm không" có thêm một bản ở `Services/HabitCalendar.cs` để gửi lời nhắc; đổi thì đổi cả hai.
 
 

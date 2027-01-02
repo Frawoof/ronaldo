@@ -6,6 +6,7 @@ interface RealtimeHandlers {
   onTagsChanged: () => void
   onNotesChanged: () => void
   onHabitsChanged: () => void
+  onWorkoutsChanged: () => void
 
   /** Deadline người khác chia sẻ cho mình vừa đổi */
   onSharedChanged: () => void
@@ -34,6 +35,7 @@ export function useRealtimeSync(handlers: RealtimeHandlers) {
       handlersRef.current.onTagsChanged()
       handlersRef.current.onNotesChanged()
       handlersRef.current.onHabitsChanged()
+      handlersRef.current.onWorkoutsChanged()
       handlersRef.current.onSharedChanged()
     }
 
@@ -61,6 +63,8 @@ export function useRealtimeSync(handlers: RealtimeHandlers) {
         handlersRef.current.onNotesChanged()
       } else if (event.data === 'habits') {
         handlersRef.current.onHabitsChanged()
+      } else if (event.data === 'workouts') {
+        handlersRef.current.onWorkoutsChanged()
       } else if (event.data === 'shared') {
         handlersRef.current.onSharedChanged()
       } else {
