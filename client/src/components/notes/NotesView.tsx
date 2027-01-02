@@ -399,6 +399,7 @@ function SearchBox({ value, onChange, placeholder }: SearchBoxProps) {
         placeholder={placeholder}
         aria-label={placeholder}
         enterKeyHint="search"
+        autoCapitalize="none"
         className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-11 pr-11 text-base outline-none transition-colors hover:border-gold/50 focus:border-gold focus:ring-2 focus:ring-gold/30 dark:border-night-700 dark:bg-night-900"
       />
 

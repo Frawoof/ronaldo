@@ -71,6 +71,7 @@ export function MeterFields({ meters, values, onChange, inputClass }: MeterField
               value={values.newUnit}
               onChange={(event) => onChange({ newUnit: event.target.value })}
               aria-label="Đơn vị"
+              autoCapitalize="none"
               maxLength={12}
               className={`w-20 ${inputClass}`}
             />

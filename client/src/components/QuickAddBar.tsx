@@ -4,6 +4,7 @@ import type { SaveDeadlineInput } from '../types/deadline'
 import type { Tag } from '../types/tag'
 import { formatDueDate } from '../utils/dateUtils'
 import { defaultReminderOffsets, recurrenceOptions } from '../utils/deadlineOptions'
+import { capitalizeFirst } from '../utils/autoCapitalize'
 import { parseQuickAdd } from '../utils/quickAddParser'
 import { TagBadge } from './TagBadge'
 
@@ -26,7 +27,12 @@ export function QuickAddBar({ tags, now, onCreate, onOpenFullForm }: QuickAddBar
   const [nudgeId, setNudgeId] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const parsed = useMemo(() => parseQuickAdd(text, now, tags), [text, now, tags])
+  // "mai nộp báo cáo" bỏ chữ "mai" đi thì tên còn lại cũng phải viết hoa
+  const parsed = useMemo(() => {
+    const result = parseQuickAdd(text, now, tags)
+
+    return { ...result, title: capitalizeFirst(result.title) }
+  }, [text, now, tags])
 
   // Không nhận ra ngày giờ thì mặc định 23:59 ngày mai
   const dueAt = parsed.dueAt ?? setMinutes(setHours(addDays(now, 1), 23), 59)
