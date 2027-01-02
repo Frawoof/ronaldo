@@ -3,9 +3,10 @@ import type { HabitStore } from '../../hooks/useHabits'
 import type { Habit, SaveHabitInput } from '../../types/habit'
 import { celebrateNewItem } from '../../utils/confetti'
 import { tagColors } from '../../utils/deadlineOptions'
-import { habitStatus, isDayHabit, type HabitStatus } from '../../utils/habits'
+import { allDoneStreaks, habitStatus, isDayHabit, type HabitStatus } from '../../utils/habits'
 import { FlipList } from '../FlipList'
 import { PlusIcon } from '../icons'
+import { AllDoneStreak } from './AllDoneStreak'
 import { HabitCard } from './HabitCard'
 import { HabitFormDialog } from './HabitFormDialog'
 import { MeterSection } from './MeterSection'
@@ -141,6 +142,10 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
             ))}
           </div>
         </div>
+      )}
+
+      {items.length > 0 && (
+        <AllDoneStreak {...allDoneStreaks(store.habits, today)} totalCount={todayItems.length} doneCount={doneCount} />
       )}
 
       {todayItems.length > 0 && (

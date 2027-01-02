@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit } from '../types/habit'
-import { describeDue, describeSchedule, habitStatus, localDateText, minutesToTime, timeToMinutes, toDayNumber, weekdayOf } from './habits'
+import { allDoneStreaks, describeDue, describeSchedule, habitStatus, localDateText, minutesToTime, timeToMinutes, toDayNumber, weekdayOf } from './habits'
 
 
 function habit(extra: Partial<Habit> = {}): Habit {
@@ -55,6 +55,31 @@ describe('việc hằng ngày', () => {
 
     expect(habitStatus(paused, on(7))).toMatchObject({ streak: 2, isPaused: true, isForToday: false, daysLeft: null })
     expect(habitStatus(resumed, on(8)).streak).toBe(3)
+  })
+})
+
+
+describe('chuỗi xong hết việc', () => {
+  const creatine = (...checked: number[]) => habit({ checkedDates: days(...checked) })
+  const pillow = (...checked: number[]) => habit({ schedule: 'interval', weekdays: [], intervalDays: 2, checkedDates: days(...checked) })
+
+  it('chỉ cộng ngày xong hết, việc chưa tới hạn không tính', () => {
+    expect(allDoneStreaks([creatine(1, 2, 3), pillow(1, 3)], on(3)).streak).toBe(3)
+  })
+
+  it('thiếu một việc: hôm nay thì chưa đứt, qua ngày thì về 0', () => {
+    expect(allDoneStreaks([creatine(1, 2, 3), pillow(1)], on(3))).toEqual({ streak: 2, bestStreak: 2 })
+    expect(allDoneStreaks([creatine(1, 2, 3, 4), pillow(1, 4)], on(4))).toEqual({ streak: 1, bestStreak: 2 })
+  })
+
+  it('việc thêm sau không làm đứt những ngày trước đó', () => {
+    expect(allDoneStreaks([creatine(1, 2, 3), habit({ startDate: on(3), checkedDates: days(3) })], on(3)).streak).toBe(3)
+  })
+
+  it('ngày không có việc, tạm dừng, việc theo km: không cộng, không đứt', () => {
+    expect(allDoneStreaks([pillow(1, 3)], on(4)).streak).toBe(2)
+    expect(allDoneStreaks([creatine(1, 2), habit({ pauses: [{ from: on(1), resumedOn: null }] }), habit({ schedule: 'meter' })], on(2)).streak).toBe(2)
+    expect(allDoneStreaks([], on(2))).toEqual({ streak: 0, bestStreak: 0 })
   })
 })
 

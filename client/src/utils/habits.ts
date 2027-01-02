@@ -190,6 +190,47 @@ function countActiveDays(habit: Habit, from: number, to: number): number {
 }
 
 
+/**
+ * Số ngày liên tiếp làm xong hết mọi việc của ngày đó (đúng bằng danh sách "Hôm nay" lúc ấy).
+ * Ngày không có việc nào: không cộng, không đứt. Hôm nay chưa xong thì chưa tính là đứt.
+ */
+export function allDoneStreaks(habits: Habit[], todayText: string): { streak: number; bestStreak: number } {
+  const today = toDayNumber(todayText)
+
+  const items = habits.filter(isDayHabit).map((habit) => ({
+    habit,
+    checkedDays: new Set(habit.checkedDates.map(toDayNumber)),
+    lastCheckedDay: null as number | null,
+  }))
+
+  let streak = 0
+  let bestStreak = 0
+
+  for (let day = Math.min(today, ...habits.filter(isDayHabit).map(firstCountedDay)); day <= today; day++) {
+    let doneCount = 0
+    let missedCount = 0
+
+    for (const item of items) {
+      if (item.checkedDays.has(day)) {
+        item.lastCheckedDay = day
+        doneCount++
+      } else if (!isPausedOn(item.habit, day)) {
+        const lastDays = item.lastCheckedDay === null ? [] : [item.lastCheckedDay]
+
+        if (findNextDay(item.habit, lastDays, day, false) <= day) missedCount++
+      }
+    }
+
+    if (missedCount === 0 && doneCount > 0) streak++
+    else if (missedCount > 0 && day < today) streak = 0
+
+    bestStreak = Math.max(bestStreak, streak)
+  }
+
+  return { streak, bestStreak }
+}
+
+
 // ---------- Chữ hiển thị ----------
 
 const weekdayLabels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']

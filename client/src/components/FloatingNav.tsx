@@ -8,23 +8,26 @@ interface NavItem {
   view: DeadlineView
   icon: ComponentType<SVGProps<SVGSVGElement>>
 
-  /** Màu riêng của mục: tô icon, số đếm và ô sáng khi đang chọn */
+  /** Màu riêng của mục: tô icon và ô sáng khi đang chọn */
   color: string
 
   /** Chữ trên ô sáng: tối trên nền vàng, trắng trên nền đậm */
   activeTextColor: string
+
+  /** Nền của số đếm: bản đậm của màu mục, để chữ số trắng luôn dễ đọc */
+  badgeColor: string
 }
 
 
 const navItems: NavItem[] = [
-  { view: 'all', icon: ListIcon, color: '#e8b931', activeTextColor: '#0b0f14' },
-  { view: 'exams', icon: ExamIcon, color: '#f43f5e', activeTextColor: '#ffffff' },
-  { view: 'today', icon: TodayIcon, color: '#f97316', activeTextColor: '#ffffff' },
-  { view: 'week', icon: WeekIcon, color: '#0ea5e9', activeTextColor: '#ffffff' },
-  { view: 'habits', icon: FlameIcon, color: '#22c55e', activeTextColor: '#0b0f14' },
-  { view: 'notes', icon: NoteIcon, color: '#14b8a6', activeTextColor: '#0b0f14' },
-  { view: 'stats', icon: ChartIcon, color: '#8b5cf6', activeTextColor: '#ffffff' },
-  { view: 'trash', icon: TrashIcon, color: '#64748b', activeTextColor: '#ffffff' },
+  { view: 'all', icon: ListIcon, color: '#e8b931', activeTextColor: '#0b0f14', badgeColor: '#a16207' },
+  { view: 'exams', icon: ExamIcon, color: '#f43f5e', activeTextColor: '#ffffff', badgeColor: '#be123c' },
+  { view: 'today', icon: TodayIcon, color: '#f97316', activeTextColor: '#ffffff', badgeColor: '#c2410c' },
+  { view: 'week', icon: WeekIcon, color: '#0ea5e9', activeTextColor: '#ffffff', badgeColor: '#0369a1' },
+  { view: 'habits', icon: FlameIcon, color: '#22c55e', activeTextColor: '#0b0f14', badgeColor: '#15803d' },
+  { view: 'notes', icon: NoteIcon, color: '#14b8a6', activeTextColor: '#0b0f14', badgeColor: '#0f766e' },
+  { view: 'stats', icon: ChartIcon, color: '#8b5cf6', activeTextColor: '#ffffff', badgeColor: '#6d28d9' },
+  { view: 'trash', icon: TrashIcon, color: '#64748b', activeTextColor: '#ffffff', badgeColor: '#475569' },
 ]
 
 /** Điện thoại chỉ đủ chỗ cho 7 mục: Thùng rác chuyển vào menu ảnh đại diện (xem UserMenu) */
@@ -188,12 +191,8 @@ function NavButton({ item, isActive, count, onClick, className, style, iconSize,
       {count > 0 && (
         <span
           key={count}
-          className={`badge-bump absolute min-w-[18px] rounded-full px-1 text-center text-[10px] font-bold leading-[18px] shadow ring-2 ring-white dark:ring-night-900 ${badgeClassName}`}
-          style={
-            isActive
-              ? { backgroundColor: '#ffffff', color: item.color }
-              : { backgroundColor: item.color, color: item.activeTextColor }
-          }
+          className={`badge-bump absolute min-w-[18px] rounded-full px-1 text-center text-[11px] font-bold leading-[18px] text-white shadow ring-2 ring-white dark:ring-night-900 ${badgeClassName}`}
+          style={{ backgroundColor: item.badgeColor }}
         >
           {count > 99 ? '99+' : count}
         </span>
