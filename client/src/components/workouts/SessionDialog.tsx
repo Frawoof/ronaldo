@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useAnimatedDialog } from '../../hooks/useAnimatedDialog'
 import type { SaveSessionInput, Workout, WorkoutData } from '../../types/workout'
 import { formatDate } from '../../utils/meters'
 import { bestWeight, describeSets, findLastExercise, parseDecimal } from '../../utils/workouts'
@@ -40,18 +41,13 @@ const draftKey = (date: string) => `ronaldo.cache.workoutDraft.${date}`
  * Chữ đang gõ được lưu trên máy liên tục: giữa buổi lỡ tắt app thì mở lại vẫn còn.
  */
 export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, onClose }: SessionDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useAnimatedDialog()
   const savedSession = data.sessions.find((session) => session.date === date)
 
   const [draft, setDraft] = useState<SessionDraft>(() => readDraft(date) ?? buildDraft(data, date, suggestedWorkout))
   const [newName, setNewName] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
-
 
   const update = (change: Partial<SessionDraft>) => {
     const next = { ...draft, ...change }
@@ -182,7 +178,7 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
             const best = bestWeight(data, exercise.name, date)
 
             return (
-              <section key={exerciseIndex} aria-label={exercise.name} className="flex flex-col gap-2">
+              <section key={exerciseIndex} aria-label={exercise.name} className="card-enter flex flex-col gap-2">
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <input
@@ -216,7 +212,7 @@ export function SessionDialog({ data, date, suggestedWorkout, onSave, onDelete, 
                 </div>
 
                 {exercise.sets.map((set, setIndex) => (
-                  <div key={setIndex} className="grid grid-cols-[auto_1fr_auto_1fr_auto_2.25rem] items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                  <div key={setIndex} className="card-enter grid grid-cols-[auto_1fr_auto_1fr_auto_2.25rem] items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                     <span className="whitespace-nowrap tabular-nums">Hiệp {setIndex + 1}</span>
 
                     <input

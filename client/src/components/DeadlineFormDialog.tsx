@@ -1,5 +1,6 @@
 import { addDays, setHours, setMinutes } from 'date-fns'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useAnimatedDialog } from '../hooks/useAnimatedDialog'
 import type { Deadline, DeadlineKind, Priority, Recurrence, SaveDeadlineInput } from '../types/deadline'
 import type { SaveTagInput, Tag } from '../types/tag'
 import { fromDateTimeInputValue, toDateTimeInputValue } from '../utils/dateUtils'
@@ -57,7 +58,7 @@ export function DeadlineFormDialog({
   onClose,
   onShare,
 }: DeadlineFormDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useAnimatedDialog()
 
   const [values, setValues] = useState<FormValues>(() => getInitialValues(editingDeadline, draft))
   const [errors, setErrors] = useState<FormErrors>({})
@@ -69,12 +70,6 @@ export function DeadlineFormDialog({
   const [showDetails] = useState(
     () => Boolean(editingDeadline?.note || editingDeadline?.checklist.length || draft?.note),
   )
-
-
-  // Dùng thẻ <dialog> có sẵn của trình duyệt: tự khóa nền, phím Esc tự đóng
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
 
 
   const updateField = <TField extends keyof FormValues>(field: TField, value: FormValues[TField]) => {

@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
+import { useAnimatedDialog } from '../hooks/useAnimatedDialog'
 import type { Deadline } from '../types/deadline'
 import type { SubjectNote } from '../types/note'
 import type { Tag } from '../types/tag'
@@ -52,12 +53,7 @@ const urgencyBadges = {
 /** Bấm vào một thẻ deadline → xem đầy đủ thông tin, chữ to rõ. */
 export function DeadlineDetailDialog(props: DeadlineDetailDialogProps) {
   const { deadline, tag, now, sharedBy } = props
-  const dialogRef = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
-
+  const dialogRef = useAnimatedDialog()
 
   const dueAt = new Date(deadline.dueAt)
   const urgency = getUrgency(deadline, now)

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Habit } from '../../types/habit'
 import { describeDue, describeSchedule, minutesToTime, streakUnit, type HabitStatus } from '../../utils/habits'
+import { Collapse } from '../Collapse'
 import { CheckIcon, ChevronDownIcon } from '../icons'
 import { HabitCalendar } from './HabitCalendar'
 
@@ -20,6 +21,9 @@ interface HabitCardProps {
 export function HabitCard({ habit, status, today, onToggleDay, onEdit, onSetPaused, onDelete }: HabitCardProps) {
   const [isOpen, setIsOpen] = useState(false)
 
+  // Chỉ có hiệu ứng khi vừa bấm tick, không chạy lại mỗi lần mở trang
+  const [wasJustTicked, setWasJustTicked] = useState(false)
+
   const isLate = !status.isDoneToday && (status.daysLeft ?? 0) < 0
   const actionClass = 'h-10 rounded-xl border border-slate-300 px-4 text-sm font-medium hover:border-gold hover:bg-gold/10 dark:border-night-700'
 
@@ -31,15 +35,18 @@ export function HabitCard({ habit, status, today, onToggleDay, onEdit, onSetPaus
       <div className="flex items-center gap-3 p-3 sm:p-4">
         <button
           type="button"
-          onClick={() => onToggleDay(today)}
+          onClick={() => {
+            setWasJustTicked(!status.isDoneToday)
+            onToggleDay(today)
+          }}
           aria-pressed={status.isDoneToday}
           aria-label={status.isDoneToday ? `Bỏ tick "${habit.name}"` : `Tick "${habit.name}" hôm nay`}
           className={`grid size-12 shrink-0 place-items-center rounded-full border-2 transition-all duration-200 hover:scale-105 active:scale-90 ${
             status.isDoneToday ? 'text-white' : 'text-transparent hover:text-slate-400'
-          }`}
-          style={{ borderColor: habit.color, backgroundColor: status.isDoneToday ? habit.color : 'transparent' }}
+          } ${wasJustTicked && status.isDoneToday ? 'tick-burst' : ''}`}
+          style={{ borderColor: habit.color, backgroundColor: status.isDoneToday ? habit.color : 'transparent', '--burst-color': habit.color } as CSSProperties}
         >
-          <CheckIcon width={24} height={24} strokeWidth={3} />
+          <CheckIcon width={24} height={24} strokeWidth={3} className={wasJustTicked && status.isDoneToday ? 'check-pop' : ''} />
         </button>
 
         <button
@@ -63,7 +70,12 @@ export function HabitCard({ habit, status, today, onToggleDay, onEdit, onSetPaus
             className={`shrink-0 text-center leading-tight ${status.streak > 0 ? '' : 'opacity-40 grayscale'}`}
             title={`Chuỗi ${status.streak} ${streakUnit(habit)}`}
           >
-            <span className="block text-xl font-black tabular-nums">🔥 {status.streak}</span>
+            <span className="block text-xl font-black tabular-nums">
+              🔥{' '}
+              <span key={status.streak} className="badge-bump inline-block">
+                {status.streak}
+              </span>
+            </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">{streakUnit(habit)}</span>
           </span>
 
@@ -72,7 +84,7 @@ export function HabitCard({ habit, status, today, onToggleDay, onEdit, onSetPaus
       </div>
 
 
-      {isOpen && (
+      <Collapse isOpen={isOpen}>
         <div className="flex flex-col gap-4 border-t border-slate-200 p-4 dark:border-night-800">
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Chuỗi dài nhất: <b>{status.bestStreak} {streakUnit(habit)}</b> · Đã làm <b>{habit.checkedDates.length}</b> lần ·{' '}
@@ -101,7 +113,7 @@ export function HabitCard({ habit, status, today, onToggleDay, onEdit, onSetPaus
             </button>
           </div>
         </div>
-      )}
+      </Collapse>
     </article>
   )
 }

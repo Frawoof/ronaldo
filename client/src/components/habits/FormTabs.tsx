@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 
 
 type FormTab = 'habits' | 'workouts'
@@ -24,6 +24,8 @@ const tabs: { value: FormTab; label: string }[] = [
 export function FormTabs({ habits, workouts, hasPendingWorkout }: FormTabsProps) {
   const [tab, setTab] = useState<FormTab>(() => (localStorage.getItem(storageKey) === 'workouts' ? 'workouts' : 'habits'))
 
+  const activeIndex = tabs.findIndex((item) => item.value === tab)
+
   const openTab = (value: FormTab) => {
     setTab(value)
     localStorage.setItem(storageKey, value)
@@ -31,7 +33,14 @@ export function FormTabs({ habits, workouts, hasPendingWorkout }: FormTabsProps)
 
   return (
     <div className="flex flex-col gap-5">
-      <div role="tablist" aria-label="Phong độ" className="grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1 dark:bg-night-800">
+      <div role="tablist" aria-label="Phong độ" className="relative grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1 dark:bg-night-800">
+        {/* Ô sáng trượt theo tab đang mở */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.3,1.2,0.5,1)] motion-reduce:transition-none dark:bg-night-900"
+          style={{ transform: `translateX(${activeIndex * 100}%)` }}
+        />
+
         {tabs.map((item) => (
           <button
             key={item.value}
@@ -39,8 +48,8 @@ export function FormTabs({ habits, workouts, hasPendingWorkout }: FormTabsProps)
             role="tab"
             aria-selected={item.value === tab}
             onClick={() => openTab(item.value)}
-            className={`h-10 rounded-xl font-semibold transition-colors ${
-              item.value === tab ? 'bg-white shadow dark:bg-night-900' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
+            className={`relative h-10 rounded-xl font-semibold transition-colors ${
+              item.value === tab ? '' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             {item.label}
@@ -51,7 +60,9 @@ export function FormTabs({ habits, workouts, hasPendingWorkout }: FormTabsProps)
         ))}
       </div>
 
-      {tab === 'habits' ? habits : workouts}
+      <div key={tab} className="tab-in" style={{ '--tab-from': tab === 'habits' ? '-24px' : '24px' } as CSSProperties}>
+        {tab === 'habits' ? habits : workouts}
+      </div>
     </div>
   )
 }

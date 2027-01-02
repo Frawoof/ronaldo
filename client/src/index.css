@@ -240,6 +240,90 @@ dialog[open]::backdrop {
   animation: card-enter 0.2s ease-out;
 }
 
+/* Hộp thoại đóng lại (bản chép chỉ để nhìn, xem useAnimatedDialog.ts) */
+@keyframes dialog-out {
+  to { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+.dialog-closing-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: rgb(0 0 0 / 0.6);
+  animation: fade-out 0.17s ease-in forwards;
+}
+
+dialog.dialog-closing[open] {
+  position: fixed;
+  inset: 0;
+  animation: dialog-out 0.17s ease-in forwards;
+}
+
+
+/* Mở ra / thu lại theo chiều cao (Collapse.tsx) */
+.collapse-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease-out;
+
+  @starting-style {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.collapse-panel-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+
+/* Tick xong: một vòng sáng lan ra từ nút, màu theo --burst-color */
+@keyframes tick-burst {
+  from { opacity: 0.7; transform: scale(0.9); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+
+.tick-burst {
+  position: relative;
+}
+
+.tick-burst::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--burst-color);
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: tick-burst 0.55s ease-out forwards;
+}
+
+
+/* Chuyển tab: nội dung mới trượt vào từ phía của tab đó */
+@keyframes tab-in {
+  from { opacity: 0; transform: translateX(var(--tab-from, 24px)); }
+  to { opacity: 1; transform: none; }
+}
+
+.tab-in {
+  animation: tab-in 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+
+/* Thanh tiến độ chạy từ 0 lên khi mới hiện */
+@keyframes bar-grow {
+  from { width: 0; }
+}
+
+.bar-grow {
+  animation: bar-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* Logo, video lơ lửng nhè nhẹ */
 @keyframes float-bob {
   0%, 100% { transform: translateY(0); }
@@ -294,6 +378,9 @@ dialog[open]::backdrop {
   .dropdown-in,
   .dropdown-item,
   .badge-bump,
+  .tab-in,
+  .bar-grow,
+  .tick-burst::after,
   dialog[open],
   dialog[open]::backdrop {
     animation: none;
@@ -301,9 +388,12 @@ dialog[open]::backdrop {
 }
 
 
-/* Thẻ bị xóa vẫn biến mất khi tắt hiệu ứng */
+/* Thẻ bị xóa vẫn biến mất khi tắt hiệu ứng; mọi chuyển đổi khác xảy ra ngay lập tức */
 @media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   .card-leave { animation: none; opacity: 0; }
+  .tick-burst::after { display: none; }
+  .collapse-panel { transition: none; }
 }
 
 

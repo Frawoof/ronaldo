@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useAnimatedDialog } from '../hooks/useAnimatedDialog'
 import * as sharesApi from '../api/sharesApi'
 import type { Deadline } from '../types/deadline'
 import type { ShareRecipient } from '../types/share'
@@ -16,7 +17,7 @@ interface ShareDialogProps {
  * Người nhận phải từng đăng nhập Ronaldo bằng email đó.
  */
 export function ShareDialog({ deadline, onClose }: ShareDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useAnimatedDialog()
 
   const [recipients, setRecipients] = useState<ShareRecipient[] | null>(null)
   const [email, setEmail] = useState('')
@@ -25,8 +26,6 @@ export function ShareDialog({ deadline, onClose }: ShareDialogProps) {
 
 
   useEffect(() => {
-    dialogRef.current?.showModal()
-
     sharesApi
       .getShareRecipients(deadline.id)
       .then(setRecipients)

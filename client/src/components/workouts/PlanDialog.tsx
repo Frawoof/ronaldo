@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useAnimatedDialog } from '../../hooks/useAnimatedDialog'
 import type { SavePlanInput, WorkoutData } from '../../types/workout'
 import { minutesToTime, timeToMinutes, toDateText, toDayNumber, weekdayOptions } from '../../utils/habits'
 import { cyclePosition } from '../../utils/workouts'
@@ -38,7 +39,7 @@ const inputClass =
 
 /** Lập hoặc sửa lịch tập: tập mấy nghỉ mấy, và các buổi xoay vòng kèm bài tập. */
 export function PlanDialog({ data, today, onSave, onClose }: PlanDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useAnimatedDialog()
   const phase = data.plan?.phases.at(-1)
   const usesWeekdays = (phase?.weekdays.length ?? 0) > 0
 
@@ -67,11 +68,6 @@ export function PlanDialog({ data, today, onSave, onClose }: PlanDialogProps) {
         }))
       : [{ id: null, name: 'Buổi A', exercises: [{ name: '', sets: '3', reps: '8-12' }] }],
   )
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
-
 
   const [trainDays, restDays] = choice === 'custom' ? [Number(trainText), Number(restText)] : choice.split('-').map(Number)
   const isCycleValid = Number.isInteger(trainDays) && trainDays >= 1 && trainDays <= 14 && Number.isInteger(restDays) && restDays >= 0 && restDays <= 14
@@ -199,7 +195,7 @@ export function PlanDialog({ data, today, onSave, onClose }: PlanDialogProps) {
             </div>
 
             {workouts.map((workout, index) => (
-              <section key={index} aria-label={`Buổi ${index + 1}`} className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 dark:border-night-700">
+              <section key={index} aria-label={`Buổi ${index + 1}`} className="card-enter flex flex-col gap-2 rounded-xl border border-slate-200 p-3 dark:border-night-700">
                 <div className="flex items-center gap-1">
                   <input
                     type="text"
@@ -226,7 +222,7 @@ export function PlanDialog({ data, today, onSave, onClose }: PlanDialogProps) {
                   const label = `Buổi ${index + 1}, bài ${exerciseIndex + 1}`
 
                   return (
-                    <div key={exerciseIndex} className="grid grid-cols-[1fr_2.75rem_auto_4rem_2rem] items-center gap-1.5 text-sm">
+                    <div key={exerciseIndex} className="card-enter grid grid-cols-[1fr_2.75rem_auto_4rem_2rem] items-center gap-1.5 text-sm">
                       <input type="text" value={exercise.name} onChange={(event) => change({ name: event.target.value })} placeholder="Tên bài tập" aria-label={`${label}, tên`} maxLength={60} className={inputClass} />
                       <input type="text" inputMode="numeric" value={exercise.sets} onChange={(event) => change({ sets: event.target.value })} aria-label={`${label}, số hiệp`} title="Số hiệp" maxLength={2} className={`px-1 text-center ${inputClass}`} />
                       ×

@@ -5,6 +5,7 @@ import { toDayNumber, weekdayOf } from '../../utils/habits'
 import { formatDate } from '../../utils/meters'
 import { describePhase, describeSets, findLastExercise, findNewRecords, isPlanPaused, nextWorkout, planDays, workoutStreaks } from '../../utils/workouts'
 import { ErrorBanner } from '../ErrorBanner'
+import { FlipList } from '../FlipList'
 import { PlanDialog } from './PlanDialog'
 import { SessionDialog } from './SessionDialog'
 import { WorkoutWeeks } from './WorkoutWeeks'
@@ -107,25 +108,29 @@ export function WorkoutView({ store, today, onWorkoutDone }: WorkoutViewProps) {
 
 
   return (
-    <div className="flex flex-col gap-6">
+    <FlipList className="flex flex-col gap-6">
       {message && <ErrorBanner message={message} onDismiss={() => setMessage(null)} />}
 
       {newRecords.length > 0 && (
-        <p role="status" className="rounded-2xl border border-gold/60 bg-gold/15 px-4 py-3 font-semibold text-gold-dark dark:text-gold">
+        <p role="status" data-flip-id="records" className="rounded-2xl border border-gold/60 bg-gold/15 px-4 py-3 font-semibold text-gold-dark dark:text-gold">
           🏆 Kỷ lục mới: {newRecords.join(', ')}
         </p>
       )}
 
 
-      <section aria-label="Hôm nay" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-night-800 dark:bg-night-900">
+      <section aria-label="Hôm nay" data-flip-id="today" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-night-800 dark:bg-night-900">
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
-            <h2 className="break-words text-xl font-bold leading-snug">{headline}</h2>
+            <h2 key={headline} className="card-enter break-words text-xl font-bold leading-snug">{headline}</h2>
             {hint && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{hint}</p>}
           </div>
 
           <div className={`shrink-0 text-center leading-tight ${streak > 0 ? '' : 'opacity-40 grayscale'}`} title={`Chuỗi ${streak} ngày`}>
-            <span className="block text-2xl font-black tabular-nums">🔥 {streak}</span>
+            <span className="block text-2xl font-black tabular-nums">🔥{' '}
+              <span key={streak} className="badge-bump inline-block">
+                {streak}
+              </span>
+            </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">dài nhất {bestStreak}</span>
           </div>
         </div>
@@ -177,7 +182,7 @@ export function WorkoutView({ store, today, onWorkoutDone }: WorkoutViewProps) {
       </section>
 
 
-      <section aria-label="Lịch tập" className="flex flex-col gap-3">
+      <section aria-label="Lịch tập" data-flip-id="weeks" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-bold">{describePhase(data.plan.phases.at(-1)!)}</h2>
 
@@ -196,13 +201,13 @@ export function WorkoutView({ store, today, onWorkoutDone }: WorkoutViewProps) {
 
       {history.length > 0 && (
         <section aria-label="Đã tập" className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">
+          <h2 data-flip-id="history" className="text-lg font-bold">
             Đã tập <span className="text-base font-semibold text-slate-500 dark:text-slate-400">{history.length} buổi</span>
           </h2>
 
           <ul className="flex flex-col gap-2">
             {(showsAll ? history : history.slice(0, visibleHistory)).map((session) => (
-              <li key={session.date}>
+              <li key={session.date} data-flip-id={session.date}>
                 <button
                   type="button"
                   onClick={() => setOpenDate(session.date)}
@@ -247,6 +252,6 @@ export function WorkoutView({ store, today, onWorkoutDone }: WorkoutViewProps) {
           onClose={() => setOpenDate(null)}
         />
       )}
-    </div>
+    </FlipList>
   )
 }

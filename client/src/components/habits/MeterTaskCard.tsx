@@ -3,6 +3,7 @@ import type { Habit } from '../../types/habit'
 import type { Meter } from '../../types/meter'
 import { minutesToTime } from '../../utils/habits'
 import { describeMeterSchedule, formatDate, formatValue, meterTaskStatus } from '../../utils/meters'
+import { Collapse } from '../Collapse'
 import { ChevronDownIcon, CloseIcon } from '../icons'
 
 
@@ -43,7 +44,7 @@ export function MeterTaskCard({ habit, meter, today, onDone, onDeleteCheck, onEd
 
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-night-800" aria-hidden="true">
               <span
-                className={`block h-full rounded-full transition-[width] duration-500 ${status.state === 'due' ? 'bg-red-500' : ''}`}
+                className={`bar-grow block h-full rounded-full transition-[width] duration-500 ${status.state === 'due' ? 'bg-red-500' : ''}`}
                 style={{ width: `${status.progress * 100}%`, backgroundColor: status.state === 'due' ? undefined : habit.color }}
               />
             </span>
@@ -67,7 +68,7 @@ export function MeterTaskCard({ habit, meter, today, onDone, onDeleteCheck, onEd
       </div>
 
 
-      {isOpen && (
+      <Collapse isOpen={isOpen}>
         <div className="flex flex-col gap-4 border-t border-slate-200 p-4 dark:border-night-800">
           <p className="text-sm text-slate-600 dark:text-slate-300">
             {describeMeterSchedule(habit, meter.unit)} · 🔥 Đúng hạn <b>{status.streak}</b> lần liên tiếp ·{' '}
@@ -111,7 +112,7 @@ export function MeterTaskCard({ habit, meter, today, onDone, onDeleteCheck, onEd
             </button>
           </div>
         </div>
-      )}
+      </Collapse>
     </article>
   )
 }

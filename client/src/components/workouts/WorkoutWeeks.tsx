@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { PlanDay } from '../../utils/workouts'
 import { weekdayOptions } from '../../utils/habits'
 
@@ -37,19 +38,21 @@ export function WorkoutWeeks({ days, today, onOpenDay }: WorkoutWeeksProps) {
       </div>
 
       <div className="mt-1.5 grid grid-cols-7 gap-1 sm:gap-1.5">
-        {days.map((day) => {
+        {days.map((day, index) => {
           const text = day.kind === 'missed' ? 'Bỏ' : (day.workoutName ?? fallbackText[day.kind])
           const label = `${Number(day.date.slice(8))}/${Number(day.date.slice(5, 7))}`
 
           return (
             <button
-              key={day.date}
+              // Đổi trạng thái (vừa tập xong, xin nghỉ...) thì ô đó hiện lại từ đầu
+              key={`${day.date}-${day.kind}`}
               type="button"
               disabled={day.date > today}
               onClick={() => onOpenDay(day.date)}
               aria-label={`Ngày ${label}: ${text}`}
               title={`${label}: ${text}`}
-              className={`flex h-14 min-w-0 flex-col items-center justify-center rounded-lg px-0.5 ${styles[day.kind]} ${
+              style={{ '--stagger': `${index * 18}ms` } as CSSProperties}
+              className={`card-enter flex h-14 min-w-0 flex-col items-center justify-center rounded-lg px-0.5 ${styles[day.kind]} ${
                 day.date === today ? 'ring-2 ring-gold' : ''
               } enabled:hover:opacity-80`}
             >

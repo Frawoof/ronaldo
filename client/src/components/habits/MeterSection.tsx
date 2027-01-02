@@ -43,12 +43,15 @@ export function MeterSection({ meter, store, today, onEdit, onDelete, onDone }: 
 
   return (
     <section className="flex flex-col gap-3" aria-label={meter.name}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div data-flip-id={`meter-${meter.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-lg font-bold">{meter.name}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             <b className="text-base tabular-nums text-slate-900 dark:text-slate-100">
-              {formatValue(latest.value)} {meter.unit}
+              <span key={latest.value} className="badge-bump inline-block">
+                {formatValue(latest.value)}
+              </span>{' '}
+              {meter.unit}
             </b>{' '}
             · ghi {updatedText}
           </p>
@@ -75,7 +78,7 @@ export function MeterSection({ meter, store, today, onEdit, onDelete, onDone }: 
 
       <ul className="flex flex-col gap-3">
         {habits.map((habit) => (
-          <li key={habit.id}>
+          <li key={habit.id} data-flip-id={habit.id}>
             <MeterTaskCard
               habit={habit}
               meter={meter}

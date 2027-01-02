@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useAnimatedDialog } from '../../hooks/useAnimatedDialog'
 import type { SaveHabitInput } from '../../types/habit'
 import type { CreateMeterInput, Meter } from '../../types/meter'
 import { tagColors } from '../../utils/deadlineOptions'
@@ -43,7 +44,7 @@ const inputClass =
 
 export function HabitFormDialog(props: HabitFormDialogProps) {
   const { initialValue, isEditing, meters, today, onCreateMeter, onSave, onClose } = props
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useAnimatedDialog()
   const [values, setValues] = useState(initialValue)
   const [intervalText, setIntervalText] = useState(String(initialValue.intervalDays || 2))
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -64,11 +65,6 @@ export function HabitFormDialog(props: HabitFormDialogProps) {
     everyMonths: initialValue.everyMonths ? String(initialValue.everyMonths) : '',
     startValue: isEditing && initialValue.schedule === 'meter' ? formatValue(initialValue.startValue) : '',
   })
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
-
 
   const update = (change: Partial<SaveHabitInput>) => setValues((current) => ({ ...current, ...change }))
 

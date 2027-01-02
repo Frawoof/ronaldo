@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ComponentProps } from 'react'
+import { type ComponentProps } from 'react'
+import { useAnimatedDialog } from '../hooks/useAnimatedDialog'
 import { CloseIcon } from './icons'
 import { NotificationSettings } from './NotificationSettings'
 import { MediaSettings } from './MediaSettings'
@@ -13,12 +14,7 @@ interface SettingsDialogProps {
 
 
 export function SettingsDialog({ notificationProps, tagManagerProps, onClose }: SettingsDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
-
+  const dialogRef = useAnimatedDialog()
 
   return (
     <dialog

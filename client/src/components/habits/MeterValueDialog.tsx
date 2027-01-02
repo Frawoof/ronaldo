@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useAnimatedDialog } from '../../hooks/useAnimatedDialog'
 import type { Meter } from '../../types/meter'
 import { formatDate, formatValue, parseValue } from '../../utils/meters'
 import { CloseIcon } from '../icons'
@@ -23,18 +24,13 @@ interface MeterValueDialogProps {
 export function MeterValueDialog(props: MeterValueDialogProps) {
   const { title, meter, today, submitLabel, onSave, onDeleteReading, onClose } = props
 
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useAnimatedDialog()
   const [text, setText] = useState('')
   const [date, setDate] = useState(today)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   const latest = meter.readings[meter.readings.length - 1]
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
-
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()

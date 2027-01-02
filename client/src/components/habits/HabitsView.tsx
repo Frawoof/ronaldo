@@ -4,6 +4,7 @@ import type { Habit, SaveHabitInput } from '../../types/habit'
 import { celebrateNewItem } from '../../utils/confetti'
 import { tagColors } from '../../utils/deadlineOptions'
 import { habitStatus, isDayHabit, type HabitStatus } from '../../utils/habits'
+import { FlipList } from '../FlipList'
 import { PlusIcon } from '../icons'
 import { HabitCard } from './HabitCard'
 import { HabitFormDialog } from './HabitFormDialog'
@@ -93,7 +94,7 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
   const renderCards = (list: typeof items) => (
     <ul className="flex flex-col gap-3">
       {list.map(({ habit, status }) => (
-        <li key={habit.id}>
+        <li key={habit.id} data-flip-id={habit.id}>
           <HabitCard
             habit={habit}
             status={status}
@@ -110,7 +111,7 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
 
 
   return (
-    <div className="flex flex-col gap-6">
+    <FlipList className="flex flex-col gap-6">
       <button
         type="button"
         onClick={() => openNewForm()}
@@ -175,7 +176,7 @@ export function HabitsView({ store, today, onAllDone }: HabitsViewProps) {
           onClose={() => setForm(null)}
         />
       )}
-    </div>
+    </FlipList>
   )
 }
 
@@ -193,16 +194,18 @@ interface HabitSectionProps {
 function HabitSection({ title, note, progress, children }: HabitSectionProps) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="flex items-baseline gap-2 text-lg font-bold">
-        {title}
-        {note && <span className="text-base font-semibold text-gold-dark dark:text-gold">{note}</span>}
-      </h2>
+      <div data-flip-id={`title-${title}`} className="flex flex-col gap-3">
+        <h2 className="flex items-baseline gap-2 text-lg font-bold">
+          {title}
+          {note && <span key={note} className="badge-bump text-base font-semibold text-gold-dark dark:text-gold">{note}</span>}
+        </h2>
 
-      {progress !== undefined && (
-        <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-night-800" aria-hidden="true">
-          <div className="h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
-        </div>
-      )}
+        {progress !== undefined && (
+          <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-night-800" aria-hidden="true">
+            <div className="bar-grow h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
+          </div>
+        )}
+      </div>
 
       {children}
     </section>
